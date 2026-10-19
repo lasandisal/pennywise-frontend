@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { Ornament } from '../ui'
+import { LogoBanner } from '../brand/LogoBanner'
 
 export type ViewName = 'today' | 'ledger' | 'scrapbook' | 'notes'
 
@@ -24,27 +25,67 @@ interface PageShellProps {
   /** The wavy-underlined heading. */
   heading: ReactNode
   caption?: ReactNode
-  nav?: ReactNode
+  /** Sits in the top-right corner of the page on wide screens. */
+  headerAction?: ReactNode
+  activeView: ViewName
+  onNavigate: (view: ViewName) => void
+  /** Keeps navigation and sign-out disabled while a write is in flight. */
+  busy?: boolean
+  /** Bottom of the side menu: who is reading, and a way out. */
+  sidebarFooter?: ReactNode
   aside?: ReactNode
 }
 
 /**
  * Every screen is a page in the journal: parchment ground, a double border, rust
  * diamonds at the corners, and darkened edges where the paper curls away.
+ *
+ * The side menu holds the mark and the page tabs. On a desktop it is a real column;
+ * on a phone the same column flattens into a short strip above the page, because a
+ * permanent rail would eat the width the ledger actually needs.
  */
 export function PageShell({
   children,
   title,
   heading,
   caption,
-  nav,
+  headerAction,
+  activeView,
+  onNavigate,
+  busy = false,
+  sidebarFooter,
   aside,
 }: PageShellProps) {
   return (
     <div className="paper vignette min-h-screen">
-      <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-        <div className="double-border relative min-h-[85vh] bg-cream/55 px-5 py-7 sm:px-10 sm:py-10">
-          {/* corner ornaments */}
+      <div className="relative z-10 mx-auto flex w-full max-w-[90rem] flex-col gap-5 px-3 py-4 sm:px-5 sm:py-6 lg:flex-row lg:gap-7">
+        {/* ── the side menu ─────────────────────────────────── */}
+        {/* Sticky on the flex item itself — sticky inside a block-level wrapper has
+            nothing to travel within. `self-start` stops the flex parent stretching it
+            to the full column height, which would pin it to the very bottom instead. */}
+        <aside className="shrink-0 lg:sticky lg:top-6 lg:self-start lg:w-72">
+          <div className="double-border max-h-[calc(100vh-3rem)] overflow-y-auto bg-cream/55">
+            <LogoBanner className="h-28 lg:h-56" priority />
+
+            <div className="px-3 py-4 lg:px-4 lg:py-5">
+              <JournalNav
+                active={activeView}
+                onNavigate={onNavigate}
+                disabled={busy}
+                orientation="vertical"
+              />
+
+              {sidebarFooter ? (
+                <div className="mt-4 border-t border-dashed border-ink/20 pt-4 lg:mt-6">
+                  {sidebarFooter}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </aside>
+
+        {/* ── the page ──────────────────────────────────────── */}
+        <div className="double-border relative min-w-0 flex-1 bg-cream/55 px-4 py-6 sm:px-8 sm:py-9">
           <span className="absolute -top-2 left-3 sm:left-6">
             <Ornament />
           </span>
@@ -52,25 +93,69 @@ export function PageShell({
             <Ornament />
           </span>
 
-          <header className="mb-7">
-            <p className="text-center font-hand text-lg text-dusty-text">
+          <header className="mb-6">
+            {/*
+              The month controls share a row with the CAPTION rather than taking a row
+              of their own above the title, which is what was making the header so tall.
+
+              Putting them beside the title instead was tried and is worse: the controls
+              are ~380px wide and the title ~280px, so at xl the two fight for room and
+              the title gets squeezed. Here they compete for a row that only ever holds
+              one line of small text.
+            */}
+            <p
+              className={`font-hand text-base text-dusty-text sm:text-lg ${
+                headerAction ? 'text-center xl:text-left' : 'text-center'
+              }`}
+            >
               ~ a pocket ledger, kept like a diary ~
             </p>
 
-            <h1 className="waveline mt-2 text-center text-3xl font-black text-ink sm:text-5xl">
+            {/* Still a block, so the wavy underline keeps its full length. */}
+            <h1
+              className={`waveline mt-2 text-2xl font-black text-ink sm:text-4xl lg:text-5xl ${
+                headerAction ? 'text-center xl:text-left' : 'text-center'
+              }`}
+            >
               {heading}
             </h1>
 
-            {caption ? (
-              <p className="mt-3 text-center text-sm text-ink-soft">{caption}</p>
-            ) : null}
+            <div
+              className={`mt-3 flex flex-col gap-3 ${
+                headerAction
+                  ? 'sm:flex-row sm:items-center sm:justify-between sm:gap-6'
+                  : ''
+              }`}
+            >
+              {caption ? (
+                <p
+                  className={`min-w-0 text-sm text-ink-soft ${
+                    headerAction ? 'text-center sm:text-left' : 'text-center'
+                  }`}
+                >
+                  {caption}
+                </p>
+              ) : (
+                <span className="hidden sm:block" />
+              )}
+
+              {headerAction ? <div className="shrink-0">{headerAction}</div> : null}
+            </div>
           </header>
 
-          {nav ? <div className="mb-8">{nav}</div> : null}
+          {/* On a phone the tab strip belongs above the page, not inside it. */}
+          <div className="mb-6 lg:hidden">
+            <JournalNav
+              active={activeView}
+              onNavigate={onNavigate}
+              disabled={busy}
+              orientation="horizontal"
+            />
+          </div>
 
-          <main className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-10">
+          <main className="flex flex-col gap-8 xl:flex-row xl:items-start xl:gap-8">
             <div className="min-w-0 flex-1">{children}</div>
-            {aside ? <div className="w-full shrink-0 lg:w-72">{aside}</div> : null}
+            {aside ? <div className="w-full shrink-0 xl:w-72">{aside}</div> : null}
           </main>
 
           <footer className="mt-10 border-t border-dashed border-ink/20 pt-4 text-center">
@@ -89,43 +174,71 @@ interface NavProps {
   onNavigate: (view: ViewName) => void
   /** Keeps the nav usable while a write is in flight. */
   disabled?: boolean
+  /**
+   * vertical  - stacked list in the side menu
+   * horizontal - scrollable tab strip on narrow screens
+   */
+  orientation: 'vertical' | 'horizontal'
 }
 
 /** Journal tabs, written as labels rather than icons alone. */
-export function JournalNav({ active, onNavigate, disabled }: NavProps) {
+export function JournalNav({
+  active,
+  onNavigate,
+  disabled,
+  orientation,
+}: NavProps) {
+  const isVertical = orientation === 'vertical'
+
   return (
     <nav aria-label="Journal pages">
-      <ul className="flex flex-wrap items-stretch justify-center gap-x-2 gap-y-3 sm:gap-x-4">
+      <ul
+        className={
+          isVertical
+            ? 'flex flex-col gap-1'
+            : 'flex snap-x gap-1 overflow-x-auto pb-1 [scrollbar-width:thin]'
+        }
+      >
         {NAV.map((item) => {
           const isActive = item.key === active
 
           return (
-            <li key={item.key} className="min-w-0">
+            <li
+              key={item.key}
+              className={
+                isVertical ? 'w-full' : 'w-auto shrink-0 snap-start'
+              }
+            >
               <button
                 type="button"
                 onClick={() => onNavigate(item.key)}
                 disabled={disabled}
                 aria-current={isActive ? 'page' : undefined}
-                className={`group flex w-full min-w-0 flex-col items-center px-2 py-1.5 text-center transition-opacity disabled:opacity-40 sm:px-3 ${
-                  isActive ? 'opacity-100' : 'opacity-60 hover:opacity-100'
+                className={`group w-full border-2 border-dashed px-3 py-2 text-left transition-colors disabled:opacity-40 ${
+                  isVertical ? '' : 'text-center'
+                } ${
+                  isActive
+                    ? 'border-rust bg-rust/10 text-rust-text'
+                    : 'border-transparent text-ink-soft hover:border-ink/30 hover:text-ink'
                 }`}
               >
+                <span className="flex items-baseline gap-2">
+                  <span aria-hidden="true" className="font-hand text-lg leading-none">
+                    {item.icon}
+                  </span>
+
+                  <span className="font-hand text-lg leading-tight sm:text-xl">
+                    {item.label}
+                  </span>
+                </span>
+
                 <span
-                  className={`font-hand text-xl leading-none sm:text-2xl ${
-                    isActive ? 'text-rust-text' : 'text-dusty-text'
+                  className={`mt-0.5 block text-[0.65rem] ${
+                    isActive ? 'text-rust-text/80' : 'text-ink-soft/70'
                   }`}
                 >
-                  {item.icon} {item.label}
-                </span>
-                <span className="mt-0.5 text-[0.65rem] text-ink-soft/80">
                   {item.hint}
                 </span>
-                <span
-                  aria-hidden="true"
-                  className={`mt-1 h-0 w-full border-t-2 border-dashed ${
-                    isActive ? 'border-rust' : 'border-transparent'
-                  }`}
-                />
               </button>
             </li>
           )

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 
 import { useAuth } from '../context/AuthContext'
 import { InkButton, StickyNote, WaxSeal } from '../components/ui'
+import { LogoBanner } from '../components/brand/LogoBanner'
 
 interface AuthCardProps {
   mode: 'login' | 'register'
@@ -29,15 +30,21 @@ export function AuthCard({ mode, onSwitch }: AuthCardProps) {
   }
 
   return (
-    <div className="paper vignette flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="relative z-10 w-full max-w-md">
-        <div className="double-border relative bg-cream/70 px-6 py-9 sm:px-10">
+    <div className="paper vignette min-h-screen">
+      <div className="relative z-10 mx-auto grid w-full max-w-5xl gap-4 px-4 py-5 sm:py-8 lg:grid-cols-2 lg:items-stretch lg:gap-0">
+        {/* ── the mark, given its own column on a desktop ─── */}
+        <div className="double-border overflow-hidden bg-cream/55 lg:order-1 lg:rounded-l-none">
+          <LogoBanner className="h-40 sm:h-52 lg:h-full lg:min-h-[34rem]" priority />
+        </div>
+
+        {/* ── the form ─────────────────────────────────────── */}
+        <div className="double-border bg-cream/70 px-6 py-8 sm:px-10 lg:order-2">
           <header className="text-center">
-            <p className="font-hand text-lg text-dusty-text">
+            <p className="font-hand text-base text-dusty-text sm:text-lg">
               ~ a pocket ledger, kept like a diary ~
             </p>
 
-            <h1 className="waveline mt-2 text-4xl font-black text-ink sm:text-5xl">
+            <h1 className="waveline mt-2 text-3xl font-black text-ink sm:text-4xl">
               Pennywise
             </h1>
 
@@ -159,11 +166,11 @@ export function AuthCard({ mode, onSwitch }: AuthCardProps) {
               {isRegister ? 'sign in instead' : 'start one'}
             </button>
           </p>
-        </div>
 
-        <p className="mt-4 text-center font-hand text-base text-ink-soft/70">
-          Pennywise: small entries, kept faithfully, add up to a story.
-        </p>
+          <p className="mt-4 text-center font-hand text-base text-ink-soft/70">
+            Pennywise: small entries, kept faithfully, add up to a story.
+          </p>
+        </div>
       </div>
     </div>
   )

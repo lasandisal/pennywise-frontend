@@ -5,14 +5,21 @@ import { CurrencyProvider, useCurrency } from './context/CurrencyContext'
 import { useMonthLedger } from './hooks/useMonthLedger'
 import { AuthCard } from './pages/AuthCard'
 import { SettingsPage } from './pages/SettingsPage'
-import { JournalNav, PageShell, type ViewName } from './components/layout/PageShell'
+import { PageShell, type ViewName } from './components/layout/PageShell'
 import { Dashboard } from './components/Dashboard'
 import { TransactionForm } from './components/TransactionForm'
 import { TransactionList } from './components/TransactionList'
+import { ReceiptClip } from './components/ReceiptClip'
 import { Visualizer } from './components/Visualizer'
 import { StickyNote } from './components/ui'
-import { formatMonthTitle } from './utils/formatDate'
-import type { CreateTransactionInput, Transaction } from './types'
+import { formatMonthTitle, toDateInputValue } from './utils/formatDate'
+import { toCurrencyCode } from './utils/money'
+import type { CreateTransactionInput, ReceiptDraft, Transaction } from './types'
+
+/** The shape a receipt reading hands to the form. */
+type FormPrefill = NonNullable<
+  React.ComponentProps<typeof TransactionForm>['prefill']
+>
 
 /** The month stepper — flip back through earlier months like pages. */
 function MonthStepper({
@@ -29,25 +36,27 @@ function MonthStepper({
   disabled: boolean
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-3">
+    <div className="flex flex-nowrap items-center justify-center gap-2 xl:justify-end">
       <button
         type="button"
         onClick={onPrevious}
         disabled={disabled}
         aria-label="Previous month"
-        className="ink-btn px-3 py-1 text-sm disabled:opacity-40"
+        className="ink-btn shrink-0 whitespace-nowrap px-2.5 py-1 text-xs disabled:opacity-40 sm:text-sm"
       >
         ← back
       </button>
 
-      <p className="font-display text-lg font-bold text-ink">{title}</p>
+      <p className="shrink-0 whitespace-nowrap font-display text-sm font-bold text-ink sm:text-lg">
+        {title}
+      </p>
 
       <button
         type="button"
         onClick={onNext}
         disabled={disabled}
         aria-label="Next month"
-        className="ink-btn px-3 py-1 text-sm disabled:opacity-40"
+        className="ink-btn shrink-0 whitespace-nowrap px-2.5 py-1 text-xs disabled:opacity-40 sm:text-sm"
       >
         forward →
       </button>
@@ -56,7 +65,7 @@ function MonthStepper({
         type="button"
         onClick={onToday}
         disabled={disabled}
-        className="font-hand text-lg text-rust-text underline decoration-dashed underline-offset-4 disabled:opacity-40"
+        className="shrink-0 whitespace-nowrap font-hand text-base text-rust-text underline decoration-dashed underline-offset-4 disabled:opacity-40 sm:text-lg"
       >
         back to today
       </button>
@@ -72,11 +81,34 @@ const HEADINGS: Record<ViewName, string> = {
 }
 
 function LedgerApp() {
-  const { user, initialising } = useAuth()
+  const { user, initialising, logout } = useAuth()
   const { display } = useCurrency()
   const [view, setView] = useState<ViewName>('today')
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
   const [editing, setEditing] = useState<Transaction | null>(null)
+
+  // A receipt reading pre-fills the form. `prefillSeq` forces a remount so a second
+  // reading replaces the first, without the form needing to watch props.
+  const [prefill, setPrefill] = useState<FormPrefill | null>(null)
+  const [prefillSeq, setPrefillSeq] = useState(0)
+
+  const handleReceiptParsed = useCallback((draft: ReceiptDraft) => {
+    setPrefill({
+      type: draft.type,
+      amount: draft.amount ?? '',
+      // The receipt was PAID in this currency, which is what the entry must be stored
+      // in - not whatever the reader happens to be displaying. An unsupported code
+      // (a zero-decimal currency such as JPY, for instance) falls back to the display
+      // currency rather than storing something we cannot represent.
+      currency: toCurrencyCode(draft.currency),
+      category: draft.category,
+      description: draft.note ?? '',
+      date: draft.date
+        ? toDateInputValue(new Date(draft.date))
+        : toDateInputValue(new Date()),
+    })
+    setPrefillSeq((sequence) => sequence + 1)
+  }, [])
 
   const {
     cursor,
@@ -132,6 +164,8 @@ function LedgerApp() {
   /* ── signed in ──────────────────────────────────────────── */
 
   const monthTitle = formatMonthTitle(cursor.year, cursor.month)
+  // Margin Notes has no month to step through.
+  const showMonthNav = view !== 'notes'
 
   const caption =
     view === 'today'
@@ -147,31 +181,59 @@ function LedgerApp() {
       title={HEADINGS[view]}
       heading={HEADINGS[view]}
       caption={caption}
-      nav={<JournalNav active={view} onNavigate={setView} disabled={saving} />}
+      activeView={view}
+      onNavigate={setView}
+      busy={saving}
+      headerAction={
+        showMonthNav ? (
+          <MonthStepper
+            title={monthTitle}
+            onPrevious={goToPreviousMonth}
+            onNext={goToNextMonth}
+            onToday={goToCurrentMonth}
+            disabled={saving}
+          />
+        ) : null
+      }
+      sidebarFooter={
+        <>
+          <p className="font-hand text-lg leading-tight text-ink">
+            {user?.name}
+          </p>
+          <p className="truncate text-xs text-ink-soft">{user?.email}</p>
+
+          <button
+            type="button"
+            onClick={logout}
+            disabled={saving}
+            className="ink-btn mt-3 w-full px-3 py-1.5 text-xs disabled:opacity-40"
+          >
+            Close the ledger
+          </button>
+        </>
+      }
       aside={
         view === 'notes' ? (
           <SettingsPage />
         ) : (
           <div className="flex flex-col gap-5">
-            <MonthStepper
-              title={monthTitle}
-              onPrevious={goToPreviousMonth}
-              onNext={goToNextMonth}
-              onToday={goToCurrentMonth}
-              disabled={saving}
-            />
-
-            {/* The form belongs beside the ledger pages, not the scrapbook. */}
+            {/* The month stepper now lives in the page header's top-right corner. */}
             {view === 'scrapbook' ? null : (
-              <TransactionForm
-                // Remounts the form when the entry under edit changes, so it never
-                // needs an effect to pull props into its own state.
-                key={editing?._id ?? 'new-entry'}
-                editing={editing}
-                saving={saving}
-                onSubmit={handleFormSubmit}
-                onCancelEdit={() => setEditing(null)}
-              />
+              <>
+                <ReceiptClip onParsed={handleReceiptParsed} />
+
+                <TransactionForm
+                  // Remounts the form when the entry under edit changes, and whenever a
+                  // new receipt is read, so it never needs an effect to pull props into
+                  // its own state.
+                  key={`${editing?._id ?? 'new'}-${prefillSeq}`}
+                  editing={editing}
+                  prefill={prefill}
+                  saving={saving}
+                  onSubmit={handleFormSubmit}
+                  onCancelEdit={() => setEditing(null)}
+                />
+              </>
             )}
           </div>
         )
