@@ -1,0 +1,93 @@
+/** Shapes returned by the Pennywise API. Keep in step with src/models on the backend. */
+
+export type TransactionType = 'income' | 'expense'
+
+export interface Transaction {
+  _id: string
+  userId?: string
+  type: TransactionType
+  /** Integer minor units (cents). Never a decimal. */
+  amountMinor: number
+  currency: string
+  category: string
+  description?: string
+  date: string
+  createdAt: string
+  updatedAt: string
+}
+
+/** One role per account; see the backend's user.model.ts. */
+export type UserRole = 'user' | 'admin'
+
+/** The shape register/login return: { id, name, email, role }. */
+export interface AuthUser {
+  id: string
+  name: string
+  email: string
+  role: UserRole
+}
+
+/** The shape GET /api/auth/me returns — projected, so it has _id rather than id. */
+export interface ProfileUser {
+  _id: string
+  name: string
+  email: string
+  role: UserRole
+  status: 'active' | 'disabled'
+  createdAt: string
+}
+
+export interface Pagination {
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+}
+
+export interface AuthResponse {
+  user: AuthUser
+  token: string
+}
+
+export interface CreateTransactionInput {
+  type: TransactionType
+  amountMinor: number
+  currency: string
+  category: string
+  description?: string
+  date: string
+}
+
+export type UpdateTransactionInput = Partial<Omit<CreateTransactionInput, 'type'>> &
+  Partial<Pick<CreateTransactionInput, 'type'>>
+
+export interface TransactionFilters {
+  type?: TransactionType
+  category?: string
+  from?: string
+  to?: string
+  page?: number
+  limit?: number
+}
+
+export const EXPENSE_CATEGORIES = [
+  'Food',
+  'Rent',
+  'Utilities',
+  'Transport',
+  'Entertainment',
+  'Health',
+  'Shopping',
+  'Other',
+] as const
+
+export const INCOME_CATEGORIES = [
+  'Salary',
+  'Freelance',
+  'Gift',
+  'Other',
+] as const
+
+/** Domain words, as the journal voice puts them. */
+export const EMPTY_STATE = 'Nothing pinned yet. Your first page is waiting.'
+export const DELETE_CONFIRM = 'Tear this entry out?'
