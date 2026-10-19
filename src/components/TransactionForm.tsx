@@ -8,12 +8,31 @@ import {
   type TransactionType,
 } from '../types'
 import { formatDate, toDateInputValue } from '../utils/formatDate'
-import { isValidAmount, toMinor } from '../utils/money'
+import {
+  isValidAmount,
+  toCurrencyCode,
+  toMinor,
+  type CurrencyCode,
+} from '../utils/money'
 import { InkButton, PaperCard, StickyNote, WaxSeal } from './ui'
 
 interface TransactionFormProps {
   /** When present the card switches to "correct this entry" mode. */
   editing?: Transaction | null
+  /**
+   * Values read from a receipt or a dictated note.
+   *
+   * Applied once, on mount — the parent changes this form's `key` when a new draft
+   * arrives, which is what lets a fresh reading replace the last without an effect.
+   */
+  prefill?: {
+    type: TransactionType
+    amount: string
+    currency: CurrencyCode
+    category: string
+    description: string
+    date: string
+  } | null
   onSubmit: (input: {
     type: TransactionType
     amountMinor: number
@@ -29,15 +48,22 @@ interface TransactionFormProps {
 interface FormState {
   type: TransactionType
   amount: string
+  /**
+   * The currency THIS entry is recorded in, which is not always the one the ledger is
+   * being read in. A receipt paid in euros must be stored as euros even when the reader
+   * has their pages set to dollars.
+   */
+  currency: CurrencyCode
   category: string
   description: string
   date: string
 }
 
-function blankState(type: TransactionType): FormState {
+function blankState(type: TransactionType, currency: CurrencyCode): FormState {
   return {
     type,
     amount: '',
+    currency,
     category: type === 'income' ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0],
     description: '',
     date: toDateInputValue(new Date()),
@@ -50,6 +76,7 @@ function stateFromTransaction(entry: Transaction): FormState {
     type: entry.type,
     // Major units for the input box - the only place a decimal appears.
     amount: (entry.amountMinor / 100).toFixed(2),
+    currency: toCurrencyCode(entry.currency),
     category: entry.category,
     description: entry.description ?? '',
     date: toDateInputValue(new Date(entry.date)),
@@ -59,20 +86,32 @@ function stateFromTransaction(entry: Transaction): FormState {
 /**
  * Pin a new entry - or, when `editing` is set, correct one already pinned.
  *
- * The parent gives this component a `key` that changes with the entry under edit, so
- * switching targets remounts it with fresh state instead of needing an effect to sync
- * props into state after the first paint.
+ * The parent gives this component a `key` that changes with the entry under edit and
+ * with any freshly read receipt, so switching targets remounts it with fresh state
+ * instead of needing an effect to sync props into state after the first paint.
  */
 export function TransactionForm({
   editing,
+  prefill,
   onSubmit,
   onCancelEdit,
   saving,
 }: TransactionFormProps) {
   const { options, display } = useCurrency()
-  const [state, setState] = useState<FormState>(() =>
-    editing ? stateFromTransaction(editing) : blankState('expense'),
-  )
+
+  const [state, setState] = useState<FormState>(() => {
+    if (editing) return stateFromTransaction(editing)
+
+    if (prefill) {
+      return {
+        ...blankState(prefill.type, prefill.currency),
+        ...prefill,
+      }
+    }
+
+    return blankState('expense', display)
+  })
+
   const [touched, setTouched] = useState(false)
 
   const categories: readonly string[] =
@@ -101,7 +140,8 @@ export function TransactionForm({
       type: state.type,
       // Typed decimal becomes exact integer cents, before it leaves the browser.
       amountMinor: toMinor(Number(state.amount)),
-      currency: display,
+      // The currency of the entry itself, which may differ from the display currency.
+      currency: state.currency,
       category: state.category,
       description: state.description.trim() || undefined,
       // The API insists on an ISO datetime WITH an offset.
@@ -109,7 +149,9 @@ export function TransactionForm({
     })
 
     if (ok && !editing) {
-      setState(blankState(state.type))
+      // Reset keeps the chosen currency: someone entering a week of euro receipts
+      // should not have to re-pick EUR every time.
+      setState(blankState(state.type, state.currency))
       setTouched(false)
     }
   }
@@ -166,46 +208,84 @@ export function TransactionForm({
           </div>
         </fieldset>
 
-        {/* amount */}
-        <div>
-          <label
-            htmlFor="amount"
-            className="mb-1 block font-hand text-lg text-dusty-text"
-          >
-            how much?
-          </label>
+        {/* amount + currency */}
+        <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+          <div>
+            <label
+              htmlFor="amount"
+              className="mb-1 block font-hand text-lg text-dusty-text"
+            >
+              how much?
+            </label>
 
-          <div className="flex items-baseline gap-2">
-            <span className="font-body text-lg text-ink-soft">
-              {options[display].symbol}
-            </span>
+            <div className="flex items-baseline gap-2">
+              <span className="font-body text-lg text-ink-soft">
+                {options[state.currency].symbol}
+              </span>
 
-            <input
-              id="amount"
-              name="amount"
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="0.00"
-              value={state.amount}
-              onChange={(event) =>
-                setState((current) => ({ ...current, amount: event.target.value }))
-              }
-              aria-invalid={Boolean(amountError)}
-              aria-describedby={amountError ? 'amount-error' : undefined}
-              className="ink-input tabular"
-            />
+              <input
+                id="amount"
+                name="amount"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="0.00"
+                value={state.amount}
+                onChange={(event) =>
+                  setState((current) => ({ ...current, amount: event.target.value }))
+                }
+                aria-invalid={Boolean(amountError)}
+                aria-describedby={amountError ? 'amount-error' : undefined}
+                className="ink-input tabular"
+              />
+            </div>
+
+            {amountError ? (
+              <p
+                id="amount-error"
+                role="alert"
+                className="mt-1 font-hand text-base text-rust-text"
+              >
+                enter an amount greater than zero
+              </p>
+            ) : null}
           </div>
 
-          {amountError ? (
-            <p
-              id="amount-error"
-              role="alert"
-              className="mt-1 font-hand text-base text-rust-text"
+          {/* The currency of THIS entry, not the one the ledger is read in. */}
+          <div>
+            <label
+              htmlFor="entry-currency"
+              className="mb-1 block font-hand text-lg text-dusty-text"
             >
-              enter an amount greater than zero
-            </p>
-          ) : null}
+              in which?
+            </label>
+
+            <select
+              id="entry-currency"
+              name="currency"
+              value={state.currency}
+              onChange={(event) =>
+                setState((current) => ({
+                  ...current,
+                  currency: event.target.value as CurrencyCode,
+                }))
+              }
+              className="ink-input ink-select sm:w-32"
+            >
+              {(Object.keys(options) as CurrencyCode[]).map((code) => (
+                <option key={code} value={code}>
+                  {code}
+                </option>
+              ))}
+            </select>
+
+            {state.currency !== display ? (
+              <p className="mt-1 font-hand text-sm text-dusty-text">
+                read as {options[display].symbol}
+                {options[display].label}
+              </p>
+            ) : null}
+          </div>
         </div>
 
         {/* category + date */}
