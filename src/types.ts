@@ -70,6 +70,27 @@ export interface TransactionFilters {
   limit?: number
 }
 
+/**
+ * A draft entry read from a receipt photo or a handwritten note.
+ *
+ * `amountMinor` is already integer minor units, exactly what the ledger stores, so the
+ * form can take it without any further rounding. `confident` is false when the model
+ * could not read the amount, which is the one field a person cannot reconstruct.
+ */
+export interface ReceiptDraft {
+  type: TransactionType
+  amountMinor: number | null
+  amount: string | null
+  currency: string
+  category: string
+  merchant: string | null
+  date: string | null
+  note: string | null
+  confident: boolean
+  /** True when this reading came from the local stub rather than a real model. */
+  mocked?: boolean
+}
+
 export const EXPENSE_CATEGORIES = [
   'Food',
   'Rent',

@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from 'react'
 
-import { ApiError, api, getToken, setToken } from '../api/client'
+import { ApiError, api, bootstrapSession, setToken } from '../api/client'
 import type { AuthUser } from '../types'
 
 interface AuthContextValue {
@@ -40,12 +40,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false
 
     async function restore() {
-      if (!getToken()) {
-        setInitialising(false)
-        return
-      }
-
       try {
+        // No stored token is no longer the end of the story: the refresh cookie can
+        // still hold a live session, so ask for one before giving up.
+        const restored = await bootstrapSession()
+
+        // Bail out WITHOUT touching stored state. StrictMode mounts effects twice in
+        // development, so this cancelled run can resolve after a later, live run has
+        // already stored a token — and clearing it here would sign the user out.
+        if (cancelled) {
+          return
+        }
+
+        if (!restored) {
+          setToken(null)
+          return
+        }
+
         const response = await api.me()
 
         if (!cancelled && response.data) {
@@ -58,7 +69,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       } catch {
         // An expired or tampered token should not strand anyone on a blank screen.
-        setToken(null)
+        if (!cancelled) {
+          setToken(null)
+        }
       } finally {
         if (!cancelled) {
           setInitialising(false)
@@ -119,6 +132,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(() => {
+    // Revoke the session server-side so the cookie is dead everywhere, not just in
+    // this tab. Best-effort: the local sign-out must happen even if the call fails.
+    void api.logout().catch(() => undefined)
+
     setToken(null)
     setUser(null)
     setError(null)

@@ -2,6 +2,7 @@ import type {
   AuthResponse,
   CreateTransactionInput,
   ProfileUser,
+  ReceiptDraft,
   Transaction,
   TransactionFilters,
   TransactionType,
@@ -40,10 +41,79 @@ interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   body?: unknown
   auth?: boolean
+  /** Internal: stops the refresh-and-retry logic from looping on itself. */
+  retryOnUnauthorised?: boolean
+}
+
+/**
+ * Exchanges the HttpOnly refresh cookie for a new access token.
+ *
+ * Only one attempt is ever made at a time. Without this guard, an expired session
+ * would fire a refresh for every queued request, and the rotation would make each of
+ * them invalidate the token the others just issued.
+ */
+let refreshInFlight: Promise<boolean> | null = null
+
+async function refreshAccessToken(): Promise<boolean> {
+  refreshInFlight ??= (async () => {
+    try {
+      const response = await fetch(`${API_URL}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+      })
+
+      if (!response.ok) {
+        return false
+      }
+
+      // Keep the new access token, so the rest of the app carries on as if nothing
+      // happened. The rotated refresh cookie is the browser's problem, not ours.
+      const payload = (await response.json()) as DataEnvelope<AuthResponse>
+
+      if (payload?.data?.token) {
+        setToken(payload.data.token)
+        return true
+      }
+
+      return false
+    } catch {
+      return false
+    } finally {
+      // Released on a LATER tick, not immediately. Clearing synchronously lets a
+      // second caller start a second refresh while the browser is still holding the
+      // cookie we just rotated — which the server correctly reads as token reuse.
+      // StrictMode's double-mount hits this every single development reload.
+      setTimeout(() => {
+        refreshInFlight = null
+      }, 0)
+    }
+  })()
+
+  return refreshInFlight
+}
+
+/**
+ * Restores a session on page load.
+ *
+ * The refresh cookie outlives the access token, so a reload usually finds no bearer
+ * token at all but still has a perfectly good session waiting in the cookie jar.
+ */
+export async function bootstrapSession(): Promise<boolean> {
+  if (getToken()) {
+    try {
+      await api.me()
+      return true
+    } catch {
+      // Expired or stale — fall through and try the cookie.
+      setToken(null)
+    }
+  }
+
+  return refreshAccessToken()
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, auth = true } = options
+  const { method = 'GET', body, auth = true, retryOnUnauthorised = true } = options
 
   const headers: Record<string, string> = {}
 
@@ -67,6 +137,9 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     response = await fetch(`${API_URL}${path}`, {
       method,
       headers,
+      // Carries the HttpOnly refresh cookie. Without this the browser stores it and
+      // then refuses to send it back, so every refresh would fail.
+      credentials: 'include',
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
@@ -74,6 +147,16 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       'Could not reach the ledger. Is the backend running on port 5000?',
       0,
     )
+  }
+
+  // The access token is short-lived, so an expired one is the expected steady state
+  // rather than an error worth showing. Swap it silently and replay the request once.
+  if (response.status === 401 && auth && retryOnUnauthorised) {
+    if (await refreshAccessToken()) {
+      return request<T>(path, { ...options, retryOnUnauthorised: false })
+    }
+
+    setToken(null)
   }
 
   // 204 has no body to read
@@ -143,6 +226,15 @@ export const api = {
 
   me: () => request<DataEnvelope<ProfileUser>>('/auth/me'),
 
+  /**
+   * Tells the server to revoke the refresh session behind the cookie.
+   *
+   * Best-effort: logging out locally must succeed even when the network does not, so
+   * the caller clears its own token regardless of what happens here.
+   */
+  logout: () =>
+    request<void>('/auth/logout', { method: 'POST', auth: false }),
+
   /* ── the ledger ──────────────────────────────────────────── */
 
   listTransactions: (filters: TransactionFilters = {}) => {
@@ -173,6 +265,29 @@ export const api = {
 
   deleteTransaction: (id: string) =>
     request<void>(`/transactions/${id}`, { method: 'DELETE' }),
+
+  /**
+   * Whether the backend has a vision model configured.
+   *
+   * Checked before the upload control is shown, so nobody photographs a receipt that
+   * was never going to be read.
+   */
+  receiptStatus: () =>
+    request<{
+      success: boolean
+      data: { configured: boolean; mocked: boolean }
+    }>('/receipts/status', { auth: false }),
+
+  /**
+   * Reads a receipt or handwritten note and returns a draft entry.
+   *
+   * The image is discarded server-side; nothing is stored.
+   */
+  parseReceipt: (image: string, hint?: string) =>
+    request<DataEnvelope<ReceiptDraft>>('/receipts/parse', {
+      method: 'POST',
+      body: { image, hint },
+    }),
 }
 
 /* ── helpers ─────────────────────────────────────────────────── */
@@ -186,35 +301,24 @@ export interface CategorySlice {
 /**
  * Pulls every entry for a month, paging through the backend's 100-per-page cap.
  *
+ * Goes through api.listTransactions rather than calling fetch directly, so the month
+ * inherits the shared refresh-and-retry behaviour — a raw fetch here would send an
+ * expired bearer token and 401 while the rest of the app silently recovered.
+ *
  * The dashboard and the Scrapbook charts are built from this list. Once the backend
  * grows its /api/stats aggregation endpoints (project documentation, Page Nine) these
  * totals should come from the server instead — for now they are summed in the browser.
  */
-export async function fetchMonthEntries(
-  filters: { from: string; to: string },
-  signal?: AbortSignal,
-): Promise<Transaction[]> {
+export async function fetchMonthEntries(filters: {
+  from: string
+  to: string
+}): Promise<Transaction[]> {
   const all: Transaction[] = []
   let page = 1
 
   for (;;) {
-    const response = await fetch(
-      `${API_URL}/transactions?${new URLSearchParams({
-        ...filters,
-        page: String(page),
-        limit: '100',
-      })}`,
-      {
-        headers: { Authorization: `Bearer ${getToken() ?? ''}` },
-        signal,
-      },
-    )
+    const envelope = await api.listTransactions({ ...filters, page, limit: 100 })
 
-    if (!response.ok) {
-      throw new ApiError('Could not load this month.', response.status)
-    }
-
-    const envelope = (await response.json()) as ListEnvelope<Transaction>
     all.push(...envelope.items)
 
     if (page >= envelope.pagination.totalPages || envelope.items.length === 0) {
