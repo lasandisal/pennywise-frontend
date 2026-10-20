@@ -15,7 +15,10 @@ import type {
 } from '../types'
 
 const API_URL: string =
-  import.meta.env.VITE_API_URL ?? 'http://localhost:5000/api'
+  import.meta.env.VITE_API_URL ??
+  (import.meta.env.PROD
+    ? 'https://pennywise-backend-production-8b69.up.railway.app/api'
+    : 'http://localhost:5000/api')
 
 const TOKEN_KEY = 'pennywise.token'
 
