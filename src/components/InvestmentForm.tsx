@@ -14,7 +14,7 @@ import {
   toMinor,
   type CurrencyCode,
 } from '../utils/money'
-import { InkButton, PaperCard, WaxSeal } from './ui'
+import { InkButton, PaperCard } from './ui'
 
 const KIND_LABEL: Record<InvestmentKind, string> = {
   savings: 'Savings pot',
@@ -289,13 +289,6 @@ export function InvestmentForm({
         </div>
 
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <WaxSeal
-            onClick={() => void submit()}
-            disabled={saving}
-            title={editing ? 'Save the corrected holding' : 'Pin it to the vault'}
-            label={editing ? 'Save' : 'Pin'}
-          />
-
           <InkButton variant="primary" type="submit" disabled={saving}>
             {editing ? 'Save correction' : 'Add to the vault'}
           </InkButton>
@@ -307,7 +300,7 @@ export function InvestmentForm({
           ) : null}
 
           {saving ? (
-            <span className="font-hand text-lg text-dusty-text">pinning…</span>
+            <span className="font-hand text-lg text-dusty-text">saving…</span>
           ) : null}
         </div>
       </form>

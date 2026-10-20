@@ -14,6 +14,7 @@ export interface Transaction {
   date: string
   createdAt: string
   updatedAt: string
+  archivedAt?: string | null
 }
 
 /** One role per account; see the backend's user.model.ts. */
@@ -62,6 +63,7 @@ export type UpdateTransactionInput = Partial<Omit<CreateTransactionInput, 'type'
   Partial<Pick<CreateTransactionInput, 'type'>>
 
 export interface TransactionFilters {
+  q?: string
   type?: TransactionType
   category?: string
   from?: string
@@ -129,6 +131,31 @@ export interface Investment {
   note?: string
   createdAt: string
   updatedAt: string
+  archivedAt?: string | null
+}
+
+export type ActivityEventType =
+  | TransactionType
+  | 'vault_deposit'
+  | 'vault_withdrawal'
+  | 'vault_value_update'
+  | 'transaction_edited'
+  | 'transaction_deleted'
+  | 'holding_created'
+  | 'holding_edited'
+  | 'holding_deleted'
+
+export interface ActivityEvent {
+  _id: string
+  type: ActivityEventType
+  amountMinor?: number
+  currency?: string
+  description?: string
+  occurredAt: string
+  transactionId?: string
+  investmentId?: string
+  metadata?: Record<string, unknown>
+  createdAt: string
 }
 
 export interface CreateInvestmentInput {

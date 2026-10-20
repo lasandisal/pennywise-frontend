@@ -7,6 +7,7 @@ import { useVault } from './hooks/useVault'
 import { useStickers } from './hooks/useStickers'
 import { AuthCard } from './pages/AuthCard'
 import { SettingsPage } from './pages/SettingsPage'
+import { ActivityPage } from './pages/ActivityPage'
 import { PageShell, type ViewName } from './components/layout/PageShell'
 import { TransactionWorkspace } from './components/TransactionWorkspace'
 import { Dashboard } from './components/Dashboard'
@@ -78,6 +79,7 @@ function MonthStepper({
 const HEADINGS: Record<ViewName, string> = {
   today: "Today's Page",
   ledger: 'The Ledger',
+  activity: 'Activity',
   vault: 'The Vault',
   scrapbook: 'Scrapbook of the Month',
   transaction: 'Add Transaction',
@@ -106,6 +108,7 @@ function LedgerApp() {
     create,
     update,
     remove,
+    search,
   } = useMonthLedger()
 
   const {
@@ -117,6 +120,7 @@ function LedgerApp() {
     create: createHolding,
     update: updateHolding,
     remove: removeHolding,
+    withdraw: withdrawHolding,
   } = useVault()
   const stickers = useStickers(
     `${entries.map((entry) => entry.updatedAt).join(',')}|${holdings.map((holding) => holding.updatedAt).join(',')}`,
@@ -127,13 +131,19 @@ function LedgerApp() {
   const handleFormSubmit = useCallback(
     async (input: CreateTransactionInput) => {
       if (!editing) {
-        return create(input)
+        const ok = await create(input)
+        if (ok) {
+          setEditing(null)
+          setView('ledger')
+        }
+        return ok
       }
 
       const ok = await update(editing._id, input)
 
       if (ok) {
         setEditing(null)
+        setView('ledger')
       }
 
       return ok
@@ -178,7 +188,7 @@ function LedgerApp() {
 
   const monthTitle = formatMonthTitle(cursor.year, cursor.month)
   // Margin Notes has no month to step through.
-  const showMonthNav = view !== 'notes' && view !== 'vault' && view !== 'transaction'
+  const showMonthNav = view !== 'notes' && view !== 'vault' && view !== 'transaction' && view !== 'activity'
 
   const caption =
     view === 'today'
@@ -223,14 +233,12 @@ function LedgerApp() {
             disabled={saving}
             className="ink-btn mt-3 w-full px-3 py-1.5 text-xs disabled:opacity-40"
           >
-            Close the ledger
+            Sign out
           </button>
         </>
       }
       aside={
-        view === 'notes' ? (
-          <SettingsPage />
-        ) : view === 'vault' ? (
+        view === 'vault' ? (
           <InvestmentForm
             key={editingHolding?._id ?? 'new-holding'}
             editing={editingHolding}
@@ -262,6 +270,8 @@ function LedgerApp() {
       ) : null}
 
       <div key={view} className="page-turn">
+        {view === 'notes' ? <SettingsPage /> : null}
+        {view === 'activity' ? <ActivityPage /> : null}
         {view === 'transaction' ? (
           <TransactionWorkspace
             editing={editing}
@@ -295,6 +305,7 @@ function LedgerApp() {
             }}
             onCancelEdit={() => setEditing(null)}
             onDelete={(entry) => void remove(entry._id)}
+            onSearch={search}
           />
         ) : null}
 
@@ -307,6 +318,7 @@ function LedgerApp() {
             onEdit={(holding) => setEditingHolding(holding)}
             onCancelEdit={() => setEditingHolding(null)}
             onDelete={(holding) => void removeHolding(holding._id)}
+            onWithdraw={(holding, input) => withdrawHolding(holding._id, input)}
           />
         ) : null}
 

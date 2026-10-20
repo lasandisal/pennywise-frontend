@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import type { CreateTransactionInput, ReceiptDraft, Transaction } from '../types'
 import { toCurrencyCode } from '../utils/money'
-import { toDateInputValue } from '../utils/formatDate'
+import { toDateInputValue, toTimeInputValue } from '../utils/formatDate'
 import { ReceiptClip } from './ReceiptClip'
 import { TransactionForm } from './TransactionForm'
 import { VoiceClip } from './VoiceClip'
@@ -47,6 +47,9 @@ export function TransactionWorkspace({
       date: draft.date
         ? toDateInputValue(new Date(draft.date))
         : toDateInputValue(new Date()),
+      time: draft.date
+        ? toTimeInputValue(new Date(draft.date))
+        : toTimeInputValue(new Date()),
     })
     setPrefillSeq((sequence) => sequence + 1)
     setMode('manual')

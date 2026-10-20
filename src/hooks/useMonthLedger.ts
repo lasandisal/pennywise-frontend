@@ -133,6 +133,12 @@ export function useMonthLedger() {
     [runWrite],
   )
 
+  const search = useCallback(
+    async (query: string, page: number, limit: number) =>
+      api.listTransactions({ q: query, page, limit }),
+    [],
+  )
+
   const summary = useMemo(() => summarise(entries), [entries])
 
   return {
@@ -150,5 +156,6 @@ export function useMonthLedger() {
     create,
     update,
     remove,
+    search,
   }
 }

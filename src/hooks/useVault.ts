@@ -76,6 +76,19 @@ export function useVault() {
     [runWrite],
   )
 
+  const withdraw = useCallback(
+    (
+      id: string,
+      input: {
+        amountMinor: number
+        category: string
+        description?: string
+        date: string
+      },
+    ) => runWrite(() => api.withdrawInvestment(id, input)),
+    [runWrite],
+  )
+
   const clearError = useCallback(() => setError(null), [])
 
   return {
@@ -88,5 +101,6 @@ export function useVault() {
     create,
     update,
     remove,
+    withdraw,
   }
 }

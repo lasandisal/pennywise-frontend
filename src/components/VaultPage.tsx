@@ -1,8 +1,10 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import { useCurrency } from '../context/CurrencyContext'
 import type { Investment, InvestmentKind } from '../types'
 import { formatShortDate } from '../utils/formatDate'
+import { toDateInputValue, toTimeInputValue } from '../utils/formatDate'
+import { isValidAmount, toMinor } from '../utils/money'
 import { EmptyState, InkButton, PaperCard, Stamp } from './ui'
 
 const KIND_TONE: Record<InvestmentKind, 'sage' | 'mustard' | 'dusty' | 'rust'> = {
@@ -27,6 +29,15 @@ interface VaultPageProps {
   onEdit: (holding: Investment) => void
   onCancelEdit: () => void
   onDelete: (holding: Investment) => void
+  onWithdraw: (
+    holding: Investment,
+    input: {
+      amountMinor: number
+      category: string
+      description?: string
+      date: string
+    },
+  ) => Promise<boolean>
 }
 
 export function VaultPage({
@@ -37,8 +48,16 @@ export function VaultPage({
   onEdit,
   onCancelEdit,
   onDelete,
+  onWithdraw,
 }: VaultPageProps) {
   const { convert, money, format } = useCurrency()
+  const [withdrawing, setWithdrawing] = useState<Investment | null>(null)
+  const [amount, setAmount] = useState('')
+  const [category, setCategory] = useState('Other')
+  const [description, setDescription] = useState('')
+  const [date, setDate] = useState(toDateInputValue(new Date()))
+  const [time, setTime] = useState(toTimeInputValue(new Date()))
+  const [pendingDelete, setPendingDelete] = useState<Investment | null>(null)
 
   const totals = useMemo(() => {
     let cost = 0
@@ -105,6 +124,7 @@ export function VaultPage({
         <ul className="grid gap-3 sm:grid-cols-2">
           {holdings.map((holding) => {
             const editing = editingId === holding._id
+            const isWithdrawing = withdrawing?._id === holding._id
 
             return (
               <li key={holding._id}>
@@ -154,13 +174,140 @@ export function VaultPage({
                       </InkButton>
                     )}
                     <InkButton
-                      onClick={() => onDelete(holding)}
+                      onClick={() => setPendingDelete(holding)}
                       disabled={saving}
                       className="text-xs"
                     >
                       Tear out
                     </InkButton>
+                    <InkButton
+                      onClick={() => {
+                        setWithdrawing(holding)
+                        setAmount('')
+                        setDescription('')
+                        setDate(toDateInputValue(new Date()))
+                        setTime(toTimeInputValue(new Date()))
+                      }}
+                      disabled={saving}
+                      className="text-xs"
+                    >
+                      Take money out
+                    </InkButton>
                   </div>
+
+                  {isWithdrawing ? (
+                    <form
+                      className="mt-4 border-t border-dashed border-ink/20 pt-4"
+                      onSubmit={async (event) => {
+                        event.preventDefault()
+                        if (!isValidAmount(amount)) return
+
+                        const ok = await onWithdraw(holding, {
+                          amountMinor: toMinor(Number(amount)),
+                          category,
+                          description: description.trim() || undefined,
+                          date: new Date(`${date}T${time}`).toISOString(),
+                        })
+
+                        if (ok) setWithdrawing(null)
+                      }}
+                    >
+                      <p className="font-hand text-lg text-dusty-text">
+                        Take money out for an ordinary expense
+                      </p>
+                      <p className="mt-1 text-xs text-ink-soft">
+                        Available: {money(holding.currentMinor, holding.currency)}.
+                        This will reduce the holding and add a Money out entry.
+                      </p>
+                      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                        <input
+                          className="ink-input tabular"
+                          inputMode="decimal"
+                          placeholder="Amount"
+                          value={amount}
+                          onChange={(event) => setAmount(event.target.value)}
+                          aria-label="Withdrawal amount"
+                        />
+                        <select
+                          className="ink-input ink-select"
+                          value={category}
+                          onChange={(event) => setCategory(event.target.value)}
+                          aria-label="Expense category"
+                        >
+                          {['Food', 'Rent', 'Utilities', 'Transport', 'Entertainment', 'Health', 'Shopping', 'Other'].map((item) => (
+                            <option key={item}>{item}</option>
+                          ))}
+                        </select>
+                        <input
+                          className="ink-input tabular"
+                          type="date"
+                          value={date}
+                          onChange={(event) => setDate(event.target.value)}
+                          aria-label="Expense date"
+                        />
+                        <input
+                          className="ink-input tabular"
+                          type="time"
+                          value={time}
+                          onChange={(event) => setTime(event.target.value)}
+                          aria-label="Expense time"
+                        />
+                      </div>
+                      <input
+                        className="ink-input mt-3"
+                        placeholder="What was it for? (optional)"
+                        value={description}
+                        onChange={(event) => setDescription(event.target.value)}
+                        aria-label="Withdrawal note"
+                      />
+                      <div className="mt-3 flex gap-2">
+                        <InkButton variant="primary" type="submit" disabled={saving || !isValidAmount(amount)}>
+                          Confirm withdrawal
+                        </InkButton>
+                        <InkButton type="button" onClick={() => setWithdrawing(null)} disabled={saving}>
+                          Cancel
+                        </InkButton>
+                      </div>
+                    </form>
+                  ) : null}
+
+                  {pendingDelete?._id === holding._id ? (
+                    <div
+                      role="alertdialog"
+                      aria-label="Confirm holding removal"
+                      className="mt-4 border border-dashed border-rust/60 bg-rust/5 p-3"
+                    >
+                      <p className="font-hand text-xl text-rust-text">
+                        Tear this holding out permanently?
+                      </p>
+                      <p className="mt-1 text-xs text-ink-soft">
+                        {holding.name} · {money(holding.currentMinor, holding.currency)}
+                        {' '}will be removed from the Vault. This cannot be undone.
+                        Any Ledger transactions already created from withdrawals will
+                        remain in the Ledger.
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <InkButton
+                          variant="primary"
+                          disabled={saving}
+                          onClick={() => {
+                            onDelete(holding)
+                            setPendingDelete(null)
+                          }}
+                          className="px-3 py-1.5 text-xs"
+                        >
+                          Yes, tear it out
+                        </InkButton>
+                        <InkButton
+                          disabled={saving}
+                          onClick={() => setPendingDelete(null)}
+                          className="px-3 py-1.5 text-xs"
+                        >
+                          Keep it
+                        </InkButton>
+                      </div>
+                    </div>
+                  ) : null}
                 </PaperCard>
               </li>
             )

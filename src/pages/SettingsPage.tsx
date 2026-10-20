@@ -13,11 +13,11 @@ export function SettingsPage() {
       {/* ── currency ───────────────────────────────────────── */}
       <PaperCard tilt={-0.4} tape="dusty" tapePosition="top-left" tapeLabel="currency" className="p-5 sm:p-6">
         <h2 className="font-display text-xl font-bold text-ink">
-          Which currency shall the pages read in?
+          Display currency
         </h2>
 
         <p className="mt-1 font-hand text-lg text-dusty-text">
-          figures are converted as you read them
+          choose how amounts are shown across your pages
         </p>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -63,9 +63,10 @@ export function SettingsPage() {
 
         <div className="mt-5">
           <StickyNote label="how this works">
-            Stored entries are never rewritten. Switching currency only changes how
-            they are drawn, using the rate below — your ledger keeps the original
-            amounts exactly as you pinned them.
+            This changes display only. Existing entries keep their original currency
+            and amount in the database. For example, changing USD to LKR shows the
+            same entries converted to rupees; it does not rewrite or double-convert
+            them. New manual entries will default to the currency you select here.
           </StickyNote>
         </div>
 

@@ -1,5 +1,6 @@
 import type {
   AuthResponse,
+  ActivityEvent,
   CreateInvestmentInput,
   CreateTransactionInput,
   Investment,
@@ -142,6 +143,11 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     const token = getToken()
 
     if (!token) {
+      // Keep the shell and authentication state consistent when a token is cleared
+      // between requests, such as after an expired refresh session or another tab
+      // signing out. Without this callback, the protected page can remain visible
+      // while every request reports "You need to sign in first."
+      onAuthFailure?.()
       throw new ApiError('You need to sign in first.', 401)
     }
 
@@ -341,6 +347,20 @@ export const api = {
   deleteInvestment: (id: string) =>
     request<void>(`/investments/${id}`, { method: 'DELETE' }),
 
+  withdrawInvestment: (
+    id: string,
+    input: {
+      amountMinor: number
+      category: string
+      description?: string
+      date: string
+    },
+  ) =>
+    request<DataEnvelope<{ investment: Investment; transaction: Transaction }>>(
+      `/investments/${id}/withdraw`,
+      { method: 'POST', body: input },
+    ),
+
   listStickers: (timeZone?: string) => {
     const suffix = timeZone
       ? `?timeZone=${encodeURIComponent(timeZone)}`
@@ -348,6 +368,11 @@ export const api = {
 
     return request<{ success: boolean; items: Sticker[] }>(`/stickers${suffix}`)
   },
+
+  listActivity: (page = 1, limit = 20) =>
+    request<ListEnvelope<ActivityEvent>>(
+      `/activity?page=${page}&limit=${limit}`,
+    ),
 }
 
 /* ── helpers ─────────────────────────────────────────────────── */

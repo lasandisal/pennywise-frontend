@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 
 import { useAuth } from '../context/AuthContext'
-import { InkButton, StickyNote, WaxSeal } from '../components/ui'
+import { StickyNote, WaxSeal } from '../components/ui'
 import { LogoBanner } from '../components/brand/LogoBanner'
 
 interface AuthCardProps {
@@ -141,13 +141,10 @@ export function AuthCard({ mode, onSwitch }: AuthCardProps) {
                   void handleSubmit({ preventDefault: () => {} } as FormEvent)
                 }
                 disabled={signingIn}
-                label={signingIn ? '…' : isRegister ? 'New' : 'In'}
-                title={isRegister ? 'Create the account' : 'Open the ledger'}
+                label={signingIn ? '…' : isRegister ? 'New' : 'Sign in'}
+                title={isRegister ? 'Create the account' : 'Sign in'}
               />
 
-              <InkButton type="submit" variant="primary" disabled={signingIn}>
-                {isRegister ? 'Start the ledger' : 'Open my ledger'}
-              </InkButton>
             </div>
           </form>
 

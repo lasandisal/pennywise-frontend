@@ -29,6 +29,17 @@ export function formatShortDate(value: string | Date): string {
   return Number.isNaN(date.getTime()) ? '—' : SHORT_DATE.format(date)
 }
 
+export function formatDateTime(value: string | Date): string {
+  const date = value instanceof Date ? value : new Date(value)
+
+  if (Number.isNaN(date.getTime())) return '—'
+
+  return `${LONG_DATE.format(date)} · ${date.toLocaleTimeString([], {
+    hour: 'numeric',
+    minute: '2-digit',
+  })}`
+}
+
 /** The API wants an ISO datetime WITH an offset, so send full-day bounds. */
 export function toIsoDayStart(date: Date): string {
   const start = new Date(date)
@@ -72,4 +83,12 @@ export function toDateInputValue(date: Date): string {
   const day = String(date.getDate()).padStart(2, '0')
 
   return `${year}-${month}-${day}`
+}
+
+/** The `<input type="time">` value for a given instant, in local time. */
+export function toTimeInputValue(date: Date): string {
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+
+  return `${hours}:${minutes}`
 }

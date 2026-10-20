@@ -7,14 +7,18 @@ import {
   type Transaction,
   type TransactionType,
 } from '../types'
-import { formatDate, toDateInputValue } from '../utils/formatDate'
+import {
+  formatDateTime,
+  toDateInputValue,
+  toTimeInputValue,
+} from '../utils/formatDate'
 import {
   isValidAmount,
   toCurrencyCode,
   toMinor,
   type CurrencyCode,
 } from '../utils/money'
-import { InkButton, PaperCard, StickyNote, WaxSeal } from './ui'
+import { InkButton, PaperCard, StickyNote } from './ui'
 
 interface TransactionFormProps {
   /** When present the card switches to "correct this entry" mode. */
@@ -32,6 +36,7 @@ interface TransactionFormProps {
     category: string
     description: string
     date: string
+    time: string
   } | null
   onSubmit: (input: {
     type: TransactionType
@@ -57,6 +62,7 @@ interface FormState {
   category: string
   description: string
   date: string
+  time: string
 }
 
 function blankState(type: TransactionType, currency: CurrencyCode): FormState {
@@ -67,6 +73,7 @@ function blankState(type: TransactionType, currency: CurrencyCode): FormState {
     category: type === 'income' ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0],
     description: '',
     date: toDateInputValue(new Date()),
+    time: toTimeInputValue(new Date()),
   }
 }
 
@@ -80,6 +87,7 @@ function stateFromTransaction(entry: Transaction): FormState {
     category: entry.category,
     description: entry.description ?? '',
     date: toDateInputValue(new Date(entry.date)),
+    time: toTimeInputValue(new Date(entry.date)),
   }
 }
 
@@ -122,8 +130,9 @@ export function TransactionForm({
   const amountError = touched && (amountIsEmpty || !isValidAmount(state.amount))
   const categoryUnknown = !categories.includes(state.category)
   const dateIsValid = !Number.isNaN(
-    new Date(`${state.date}T12:00:00`).getTime(),
+    new Date(`${state.date}T${state.time}`).getTime(),
   )
+  const timeIsValid = /^\d{2}:\d{2}$/.test(state.time)
   const dateError = touched && !dateIsValid
 
   function switchType(next: TransactionType) {
@@ -139,7 +148,7 @@ export function TransactionForm({
     setTouched(true)
     setSubmitError(null)
 
-    if (!isValidAmount(state.amount) || categoryUnknown || !dateIsValid) {
+    if (!isValidAmount(state.amount) || categoryUnknown || !dateIsValid || !timeIsValid) {
       return
     }
 
@@ -153,7 +162,7 @@ export function TransactionForm({
         category: state.category,
         description: state.description.trim() || undefined,
         // The API insists on an ISO datetime WITH an offset.
-        date: new Date(`${state.date}T12:00:00`).toISOString(),
+        date: new Date(`${state.date}T${state.time}`).toISOString(),
       })
 
       if (ok && !editing) {
@@ -221,6 +230,7 @@ export function TransactionForm({
 
         {/* amount + currency */}
         <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+          <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label
               htmlFor="amount"
@@ -360,6 +370,33 @@ export function TransactionForm({
               </p>
             ) : null}
           </div>
+
+          <div>
+            <label
+              htmlFor="time"
+              className="mb-1 block font-hand text-lg text-dusty-text"
+            >
+              what time?
+            </label>
+
+            <input
+              id="time"
+              name="time"
+              type="time"
+              value={state.time}
+              onChange={(event) =>
+                setState((current) => ({ ...current, time: event.target.value }))
+              }
+              aria-invalid={touched && !timeIsValid}
+              className="ink-input tabular"
+            />
+            {touched && !timeIsValid ? (
+              <p role="alert" className="mt-1 font-hand text-base text-rust-text">
+                choose a valid time
+              </p>
+            ) : null}
+          </div>
+          </div>
         </div>
 
         {/* note */}
@@ -387,13 +424,6 @@ export function TransactionForm({
 
         {/* actions */}
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <WaxSeal
-            onClick={() => void submit()}
-            disabled={saving}
-            title={editing ? 'Save the corrected entry' : 'Pin it to the ledger'}
-            label={editing ? 'Save' : 'Pin'}
-          />
-
           <InkButton variant="primary" type="submit" disabled={saving}>
             {editing ? 'Save correction' : 'Add to the ledger'}
           </InkButton>
@@ -427,7 +457,7 @@ export function TransactionForm({
 
       {editing ? (
         <p className="mt-4 border-t border-dashed border-ink/20 pt-3 text-xs text-ink-soft/80">
-          Correcting {formatDate(editing.date)}. The owner of this entry stays the same
+          Correcting {formatDateTime(editing.date)}. The owner of this entry stays the same
           - it is always read from your token, never from the form.
         </p>
       ) : null}

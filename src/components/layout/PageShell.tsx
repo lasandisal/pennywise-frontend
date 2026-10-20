@@ -7,6 +7,7 @@ export type ViewName =
   | 'today'
   | 'transaction'
   | 'ledger'
+  | 'activity'
   | 'vault'
   | 'scrapbook'
   | 'notes'
@@ -22,6 +23,7 @@ const NAV: NavItem[] = [
   { key: 'today', label: "Today's Page", hint: 'balance at a glance', icon: '✦' },
   { key: 'transaction', label: 'Transaction', hint: 'add an entry', icon: '+' },
   { key: 'ledger', label: 'The Ledger', hint: 'every entry', icon: '❦' },
+  { key: 'activity', label: 'Activity', hint: 'complete history', icon: '◌' },
   { key: 'vault', label: 'The Vault', hint: 'savings and holdings', icon: '❧' },
   { key: 'scrapbook', label: 'Scrapbook of the Month', hint: 'charts', icon: '◔' },
   { key: 'notes', label: 'Margin Notes', hint: 'settings', icon: '✎' },
@@ -72,7 +74,7 @@ export function PageShell({
             nothing to travel within. `self-start` stops the flex parent stretching it
             to the full column height, which would pin it to the very bottom instead. */}
         <aside className="shrink-0 lg:sticky lg:top-6 lg:self-start lg:w-72">
-          <div className="double-border max-h-[calc(100vh-3rem)] overflow-y-auto bg-cream/55">
+          <div className="double-border bg-cream/55">
             <LogoBanner className="h-28 lg:h-56" priority />
 
             <div className="px-3 py-4 lg:px-4 lg:py-5">
@@ -112,34 +114,24 @@ export function PageShell({
               one line of small text.
             */}
             <p
-              className={`font-hand text-base text-dusty-text sm:text-lg ${
-                headerAction ? 'text-center xl:text-left' : 'text-center'
-              }`}
+              className="text-center font-hand text-base text-dusty-text sm:text-lg"
             >
               ~ a pocket ledger, kept like a diary ~
             </p>
 
             {/* Still a block, so the wavy underline keeps its full length. */}
             <h1
-              className={`waveline mt-2 text-2xl font-black text-ink sm:text-4xl lg:text-5xl ${
-                headerAction ? 'text-center xl:text-left' : 'text-center'
-              }`}
+              className="waveline mt-2 text-center text-2xl font-black text-ink sm:text-4xl lg:text-5xl"
             >
               {heading}
             </h1>
 
             <div
-              className={`mt-3 flex flex-col gap-3 ${
-                headerAction
-                  ? 'sm:flex-row sm:items-center sm:justify-between sm:gap-6'
-                  : ''
-              }`}
+              className="mt-3 flex flex-col items-center gap-3"
             >
               {caption ? (
                 <p
-                  className={`min-w-0 text-sm text-ink-soft ${
-                    headerAction ? 'text-center sm:text-left' : 'text-center'
-                  }`}
+                  className="min-w-0 text-center text-sm text-ink-soft"
                 >
                   {caption}
                 </p>
@@ -203,8 +195,8 @@ export function JournalNav({
       <ul
         className={
           isVertical
-            ? 'flex flex-col gap-1'
-            : 'flex snap-x gap-1 overflow-x-auto pb-1 [scrollbar-width:thin]'
+            ? 'flex flex-col gap-1.5'
+            : 'no-scrollbar flex snap-x gap-1 overflow-x-auto pb-1'
         }
       >
         {NAV.map((item) => {
@@ -222,12 +214,12 @@ export function JournalNav({
                 onClick={() => onNavigate(item.key)}
                 disabled={disabled}
                 aria-current={isActive ? 'page' : undefined}
-                className={`group w-full border-2 border-dashed px-3 py-2 text-left transition-colors disabled:opacity-40 ${
+                className={`group w-full rounded-sm border-2 px-3 py-2.5 text-left transition-colors disabled:opacity-40 ${
                   isVertical ? '' : 'text-center'
                 } ${
                   isActive
-                    ? 'border-rust bg-rust/10 text-rust-text'
-                    : 'border-transparent text-ink-soft hover:border-ink/30 hover:text-ink'
+                    ? 'border-dashed border-rust bg-rust/10 text-rust-text'
+                    : 'border-transparent text-ink-soft hover:border-dashed hover:border-ink/25 hover:bg-ink/5 hover:text-ink'
                 }`}
               >
                 <span className="flex items-baseline gap-2">
