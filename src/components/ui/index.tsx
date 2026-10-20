@@ -155,6 +155,25 @@ export function Stamp({ children, tone }: StampProps) {
   )
 }
 
+interface ScrapbookStickerProps {
+  title: string
+  hint: string
+  earned: boolean
+  tone: StampProps['tone']
+}
+
+/** A scrapbook stamp: bold when earned, a faint outline when still waiting. */
+export function ScrapbookSticker({ title, hint, earned, tone }: ScrapbookStickerProps) {
+  return (
+    <span
+      className={`stamp ${TONE[tone]} ${earned ? '' : 'stamp-locked'}`}
+      title={hint}
+    >
+      {title}
+    </span>
+  )
+}
+
 interface StickyNoteProps {
   children: ReactNode
   label?: string

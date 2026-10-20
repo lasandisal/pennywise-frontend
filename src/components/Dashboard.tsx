@@ -2,17 +2,29 @@ import { useMemo } from 'react'
 
 import { useCurrency } from '../context/CurrencyContext'
 import type { MonthCursor } from '../hooks/useMonthLedger'
-import type { Transaction } from '../types'
+import type { Investment, Sticker, Transaction } from '../types'
 import { summariseConverted } from '../utils/stats'
 import { formatMonthTitle, formatShortDate } from '../utils/formatDate'
-import { EmptyState, PaperCard, Stamp } from './ui'
+import { EmptyState, PaperCard, ScrapbookSticker, Stamp } from './ui'
 import type { TapeColour } from './ui'
 
 interface DashboardProps {
   cursor: MonthCursor
   entries: Transaction[]
+  holdings: Investment[]
+  stickers: Sticker[]
   loading: boolean
   onGoToLedger: () => void
+  onGoToVault: () => void
+}
+
+const STICKER_TONE: Record<string, TapeColour | 'sage' | 'rust' | 'dusty' | 'mustard'> = {
+  first_pin: 'dusty',
+  ten_entries: 'mustard',
+  seven_day_streak: 'sage',
+  thirty_day_streak: 'rust',
+  first_holding: 'sage',
+  savings_pot: 'mustard',
 }
 
 interface FigureCardProps {
@@ -68,8 +80,11 @@ function FigureCard({ label, value, tone, tape, icon, tilt, direction }: FigureC
 export function Dashboard({
   cursor,
   entries,
+  holdings,
+  stickers,
   loading,
   onGoToLedger,
+  onGoToVault,
 }: DashboardProps) {
   const { convert, money, format } = useCurrency()
 
@@ -88,6 +103,15 @@ export function Dashboard({
   )
 
   const isNegative = summary.balanceMinor < 0
+
+  const vaultCurrent = useMemo(
+    () =>
+      holdings.reduce(
+        (total, holding) => total + convert(holding.currentMinor, holding.currency),
+        0,
+      ),
+    [holdings, convert],
+  )
 
   return (
     <section className="flex flex-col gap-8">
@@ -114,7 +138,7 @@ export function Dashboard({
 
         <hr className="dotted-rule my-5" />
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <FigureCard
             label="Left over"
             value={format(summary.balanceMinor)}
@@ -142,8 +166,58 @@ export function Dashboard({
             direction="expenses pinned this month"
             tilt={-0.8}
           />
+          <FigureCard
+            label="The vault"
+            value={format(vaultCurrent)}
+            tone="sage"
+            tape="dusty"
+            icon="❧"
+            direction="pressed into holdings"
+            tilt={0.4}
+          />
         </div>
       </PaperCard>
+
+      {stickers.length > 0 ? (
+        <PaperCard tilt={0.3} tape="mustard" tapePosition="top-right" tapeLabel="stamps" className="p-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-display text-xl font-bold text-ink">
+              Scrapbook stamps
+            </h2>
+            <button
+              type="button"
+              onClick={onGoToVault}
+              className="font-hand text-lg text-rust-text underline decoration-dashed underline-offset-4 hover:text-rust"
+            >
+              open the vault →
+            </button>
+          </div>
+
+          <p className="mt-1 text-sm text-ink-soft">
+            earned stamps sit bold on the page; the rest wait as faint outlines
+          </p>
+
+          <div className="mt-4 flex flex-wrap gap-3">
+            {stickers.map((sticker, index) => (
+              <span
+                key={sticker.id}
+                style={{ transform: `rotate(${(index % 5) - 2}deg)` }}
+                className="inline-block"
+              >
+                <ScrapbookSticker
+                  title={sticker.title}
+                  hint={sticker.hint}
+                  earned={sticker.earned}
+                  tone={
+                    (STICKER_TONE[sticker.id] as 'sage' | 'rust' | 'dusty' | 'mustard') ??
+                    'dusty'
+                  }
+                />
+              </span>
+            ))}
+          </div>
+        </PaperCard>
+      ) : null}
 
       {/* ── recent entries ──────────────────────────────────── */}
       <div>

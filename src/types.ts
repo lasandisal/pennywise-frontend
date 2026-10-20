@@ -112,3 +112,40 @@ export const INCOME_CATEGORIES = [
 /** Domain words, as the journal voice puts them. */
 export const EMPTY_STATE = 'Nothing pinned yet. Your first page is waiting.'
 export const DELETE_CONFIRM = 'Tear this entry out?'
+
+export const INVESTMENT_KINDS = ['savings', 'fund', 'stock', 'other'] as const
+
+export type InvestmentKind = (typeof INVESTMENT_KINDS)[number]
+
+export interface Investment {
+  _id: string
+  userId?: string
+  name: string
+  kind: InvestmentKind
+  amountMinor: number
+  currentMinor: number
+  currency: string
+  openedAt: string
+  note?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateInvestmentInput {
+  name: string
+  kind: InvestmentKind
+  amountMinor: number
+  currentMinor?: number
+  currency: string
+  openedAt: string
+  note?: string
+}
+
+export type UpdateInvestmentInput = Partial<CreateInvestmentInput>
+
+export interface Sticker {
+  id: string
+  title: string
+  hint: string
+  earned: boolean
+}

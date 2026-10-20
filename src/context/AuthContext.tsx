@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from 'react'
 
-import { ApiError, api, bootstrapSession, setToken } from '../api/client'
+import { ApiError, api, bootstrapSession, onSessionExpired, setToken } from '../api/client'
 import type { AuthUser } from '../types'
 
 interface AuthContextValue {
@@ -34,6 +34,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [initialising, setInitialising] = useState(true)
   const [signingIn, setSigningIn] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // If a request gets 401 and the refresh token is also dead, clear the user so the
+  // page shows the login screen instead of stranding the user on a broken page.
+  onSessionExpired(() => {
+    setUser(null)
+    setError(null)
+  })
 
   // Re-establish the session from a stored token so a refresh keeps you on the page.
   useEffect(() => {

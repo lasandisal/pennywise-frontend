@@ -1,11 +1,15 @@
 import type {
   AuthResponse,
+  CreateInvestmentInput,
   CreateTransactionInput,
+  Investment,
   ProfileUser,
   ReceiptDraft,
+  Sticker,
   Transaction,
   TransactionFilters,
   TransactionType,
+  UpdateInvestmentInput,
   UpdateTransactionInput,
 } from '../types'
 
@@ -43,6 +47,19 @@ interface RequestOptions {
   auth?: boolean
   /** Internal: stops the refresh-and-retry logic from looping on itself. */
   retryOnUnauthorised?: boolean
+}
+
+/** Called when authentication fails irrecoverably (access token expired AND refresh also failed). */
+let onAuthFailure: (() => void) | null = null
+
+/**
+ * Registers a handler that runs when the session can no longer be recovered.
+ *
+ * The AuthProvider uses this to clear the user and show the login screen, so a
+ * stranded user is never left on a page where every call returns 401.
+ */
+export function onSessionExpired(handler: () => void): void {
+  onAuthFailure = handler
 }
 
 /**
@@ -156,7 +173,12 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       return request<T>(path, { ...options, retryOnUnauthorised: false })
     }
 
+    // Refresh token is also missing or invalid — the session is dead. Clear the
+    // stored token, tell the app (so it can show the login screen), and surface a
+    // clear error instead of silently failing.
     setToken(null)
+    onAuthFailure?.()
+    throw new ApiError('Your session has expired. Please sign in again.', 401)
   }
 
   // 204 has no body to read
@@ -288,6 +310,44 @@ export const api = {
       method: 'POST',
       body: { image, hint },
     }),
+
+  voiceStatus: () =>
+    request<{
+      success: boolean
+      data: { configured: boolean; mocked: boolean }
+    }>('/voice/status', { auth: false }),
+
+  parseVoice: (input: { transcript: string; asOf: string; locale?: string }) =>
+    request<DataEnvelope<ReceiptDraft>>('/voice/parse', {
+      method: 'POST',
+      body: input,
+    }),
+
+  listInvestments: () =>
+    request<{ success: boolean; items: Investment[] }>('/investments'),
+
+  createInvestment: (input: CreateInvestmentInput) =>
+    request<DataEnvelope<Investment>>('/investments', {
+      method: 'POST',
+      body: input,
+    }),
+
+  updateInvestment: (id: string, input: UpdateInvestmentInput) =>
+    request<DataEnvelope<Investment>>(`/investments/${id}`, {
+      method: 'PATCH',
+      body: input,
+    }),
+
+  deleteInvestment: (id: string) =>
+    request<void>(`/investments/${id}`, { method: 'DELETE' }),
+
+  listStickers: (timeZone?: string) => {
+    const suffix = timeZone
+      ? `?timeZone=${encodeURIComponent(timeZone)}`
+      : ''
+
+    return request<{ success: boolean; items: Sticker[] }>(`/stickers${suffix}`)
+  },
 }
 
 /* ── helpers ─────────────────────────────────────────────────── */
