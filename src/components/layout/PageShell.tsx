@@ -3,7 +3,13 @@ import type { ReactNode } from 'react'
 import { Ornament } from '../ui'
 import { LogoBanner } from '../brand/LogoBanner'
 
-export type ViewName = 'today' | 'ledger' | 'vault' | 'scrapbook' | 'notes'
+export type ViewName =
+  | 'today'
+  | 'transaction'
+  | 'ledger'
+  | 'vault'
+  | 'scrapbook'
+  | 'notes'
 
 interface NavItem {
   key: ViewName
@@ -14,6 +20,7 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { key: 'today', label: "Today's Page", hint: 'balance at a glance', icon: '✦' },
+  { key: 'transaction', label: 'Transaction', hint: 'add an entry', icon: '+' },
   { key: 'ledger', label: 'The Ledger', hint: 'every entry', icon: '❦' },
   { key: 'vault', label: 'The Vault', hint: 'savings and holdings', icon: '❧' },
   { key: 'scrapbook', label: 'Scrapbook of the Month', hint: 'charts', icon: '◔' },

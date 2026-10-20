@@ -113,12 +113,18 @@ export function TransactionForm({
   })
 
   const [touched, setTouched] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const categories: readonly string[] =
     state.type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES
 
-  const amountError = touched && state.amount !== '' && !isValidAmount(state.amount)
+  const amountIsEmpty = state.amount.trim() === ''
+  const amountError = touched && (amountIsEmpty || !isValidAmount(state.amount))
   const categoryUnknown = !categories.includes(state.category)
+  const dateIsValid = !Number.isNaN(
+    new Date(`${state.date}T12:00:00`).getTime(),
+  )
+  const dateError = touched && !dateIsValid
 
   function switchType(next: TransactionType) {
     setState((current) => ({
@@ -131,28 +137,33 @@ export function TransactionForm({
 
   async function submit() {
     setTouched(true)
+    setSubmitError(null)
 
-    if (!isValidAmount(state.amount) || categoryUnknown) {
+    if (!isValidAmount(state.amount) || categoryUnknown || !dateIsValid) {
       return
     }
 
-    const ok = await onSubmit({
-      type: state.type,
-      // Typed decimal becomes exact integer cents, before it leaves the browser.
-      amountMinor: toMinor(Number(state.amount)),
-      // The currency of the entry itself, which may differ from the display currency.
-      currency: state.currency,
-      category: state.category,
-      description: state.description.trim() || undefined,
-      // The API insists on an ISO datetime WITH an offset.
-      date: new Date(`${state.date}T12:00:00`).toISOString(),
-    })
+    try {
+      const ok = await onSubmit({
+        type: state.type,
+        // Typed decimal becomes exact integer cents, before it leaves the browser.
+        amountMinor: toMinor(Number(state.amount)),
+        // The currency of the entry itself, which may differ from the display currency.
+        currency: state.currency,
+        category: state.category,
+        description: state.description.trim() || undefined,
+        // The API insists on an ISO datetime WITH an offset.
+        date: new Date(`${state.date}T12:00:00`).toISOString(),
+      })
 
-    if (ok && !editing) {
-      // Reset keeps the chosen currency: someone entering a week of euro receipts
-      // should not have to re-pick EUR every time.
-      setState(blankState(state.type, state.currency))
-      setTouched(false)
+      if (ok && !editing) {
+        // Reset keeps the chosen currency: someone entering a week of euro receipts
+        // should not have to re-pick EUR every time.
+        setState(blankState(state.type, state.currency))
+        setTouched(false)
+      }
+    } catch {
+      setSubmitError('The entry could not be saved. Please try again.')
     }
   }
 
@@ -246,7 +257,9 @@ export function TransactionForm({
                 role="alert"
                 className="mt-1 font-hand text-base text-rust-text"
               >
-                enter an amount greater than zero
+                {amountIsEmpty
+                  ? 'enter an amount'
+                  : 'enter an amount greater than zero'}
               </p>
             ) : null}
           </div>
@@ -313,6 +326,14 @@ export function TransactionForm({
                 </option>
               ))}
             </select>
+            {touched && categoryUnknown ? (
+              <p
+                role="alert"
+                className="mt-1 font-hand text-base text-rust-text"
+              >
+                pick a valid category
+              </p>
+            ) : null}
           </div>
 
           <div>
@@ -333,6 +354,11 @@ export function TransactionForm({
               }
               className="ink-input tabular"
             />
+            {dateError ? (
+              <p role="alert" className="mt-1 font-hand text-base text-rust-text">
+                choose a valid date
+              </p>
+            ) : null}
           </div>
         </div>
 
@@ -371,6 +397,12 @@ export function TransactionForm({
           <InkButton variant="primary" type="submit" disabled={saving}>
             {editing ? 'Save correction' : 'Add to the ledger'}
           </InkButton>
+
+          {submitError ? (
+            <p role="alert" className="basis-full font-hand text-base text-rust-text">
+              {submitError}
+            </p>
+          ) : null}
 
           {editing && onCancelEdit ? (
             <InkButton onClick={onCancelEdit} disabled={saving}>

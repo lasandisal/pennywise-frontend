@@ -37,6 +37,8 @@ export function TransactionList({
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
   const [categoryFilter, setCategoryFilter] = useState('')
   const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null)
+  const [page, setPage] = useState(1)
+  const pageSize = 10
 
   const categories = useMemo(() => distinctCategories(entries), [entries])
 
@@ -49,6 +51,12 @@ export function TransactionList({
         )
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
     [entries, typeFilter, categoryFilter],
+  )
+  const pageCount = Math.max(1, Math.ceil(visible.length / pageSize))
+  const currentPage = Math.min(page, pageCount)
+  const pageEntries = visible.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
   )
 
   if (loading) {
@@ -75,7 +83,10 @@ export function TransactionList({
             <select
               id="type-filter"
               value={typeFilter}
-              onChange={(event) => setTypeFilter(event.target.value as TypeFilter)}
+              onChange={(event) => {
+                setTypeFilter(event.target.value as TypeFilter)
+                setPage(1)
+              }}
               className="ink-input ink-select"
             >
               <option value="all">Everything</option>
@@ -95,7 +106,10 @@ export function TransactionList({
             <select
               id="category-filter"
               value={categoryFilter}
-              onChange={(event) => setCategoryFilter(event.target.value)}
+              onChange={(event) => {
+                setCategoryFilter(event.target.value)
+                setPage(1)
+              }}
               className="ink-input ink-select"
             >
               <option value="">Any category</option>
@@ -109,8 +123,8 @@ export function TransactionList({
         </div>
 
         <p className="mt-3 text-xs text-ink-soft/80">
-          showing {visible.length} of {entries.length}{' '}
-          {entries.length === 1 ? 'entry' : 'entries'}
+          showing {pageEntries.length} of {visible.length}{' '}
+          {visible.length === 1 ? 'entry' : 'entries'}
         </p>
       </PaperCard>
 
@@ -132,7 +146,7 @@ export function TransactionList({
         </PaperCard>
       ) : (
         <ul className="flex flex-col gap-2.5">
-          {visible.map((entry) => {
+          {          pageEntries.map((entry) => {
             const isEditing = editingId === entry._id
             const isIncome = entry.type === 'income'
 
@@ -260,6 +274,30 @@ export function TransactionList({
           })}
         </ul>
       )}
+
+      {pageCount > 1 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-ink/20 pt-4">
+          <p className="text-xs text-ink-soft">
+            page {currentPage} of {pageCount}
+          </p>
+          <div className="flex gap-2">
+            <InkButton
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              disabled={saving || currentPage === 1}
+              className="px-3 py-1.5 text-xs"
+            >
+              ← newer
+            </InkButton>
+            <InkButton
+              onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
+              disabled={saving || currentPage === pageCount}
+              className="px-3 py-1.5 text-xs"
+            >
+              older →
+            </InkButton>
+          </div>
+        </div>
+      ) : null}
     </section>
   )
 }

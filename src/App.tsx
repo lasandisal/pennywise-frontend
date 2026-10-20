@@ -8,29 +8,20 @@ import { useStickers } from './hooks/useStickers'
 import { AuthCard } from './pages/AuthCard'
 import { SettingsPage } from './pages/SettingsPage'
 import { PageShell, type ViewName } from './components/layout/PageShell'
+import { TransactionWorkspace } from './components/TransactionWorkspace'
 import { Dashboard } from './components/Dashboard'
-import { TransactionForm } from './components/TransactionForm'
 import { TransactionList } from './components/TransactionList'
-import { ReceiptClip } from './components/ReceiptClip'
-import { VoiceClip } from './components/VoiceClip'
 import { InvestmentForm } from './components/InvestmentForm'
 import { VaultPage } from './components/VaultPage'
 import { Visualizer } from './components/Visualizer'
 import { StickyNote } from './components/ui'
-import { formatMonthTitle, toDateInputValue } from './utils/formatDate'
-import { toCurrencyCode } from './utils/money'
+import { formatMonthTitle } from './utils/formatDate'
 import type {
   CreateInvestmentInput,
   CreateTransactionInput,
   Investment,
-  ReceiptDraft,
   Transaction,
 } from './types'
-
-/** The shape a receipt reading hands to the form. */
-type FormPrefill = NonNullable<
-  React.ComponentProps<typeof TransactionForm>['prefill']
->
 
 /** The month stepper — flip back through earlier months like pages. */
 function MonthStepper({
@@ -89,6 +80,7 @@ const HEADINGS: Record<ViewName, string> = {
   ledger: 'The Ledger',
   vault: 'The Vault',
   scrapbook: 'Scrapbook of the Month',
+  transaction: 'Add Transaction',
   notes: 'Margin Notes',
 }
 
@@ -99,29 +91,6 @@ function LedgerApp() {
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
   const [editing, setEditing] = useState<Transaction | null>(null)
   const [editingHolding, setEditingHolding] = useState<Investment | null>(null)
-
-  // A receipt reading pre-fills the form. `prefillSeq` forces a remount so a second
-  // reading replaces the first, without the form needing to watch props.
-  const [prefill, setPrefill] = useState<FormPrefill | null>(null)
-  const [prefillSeq, setPrefillSeq] = useState(0)
-
-  const handleReceiptParsed = useCallback((draft: ReceiptDraft) => {
-    setPrefill({
-      type: draft.type,
-      amount: draft.amount ?? '',
-      // The receipt was PAID in this currency, which is what the entry must be stored
-      // in - not whatever the reader happens to be displaying. An unsupported code
-      // (a zero-decimal currency such as JPY, for instance) falls back to the display
-      // currency rather than storing something we cannot represent.
-      currency: toCurrencyCode(draft.currency),
-      category: draft.category,
-      description: draft.note ?? '',
-      date: draft.date
-        ? toDateInputValue(new Date(draft.date))
-        : toDateInputValue(new Date()),
-    })
-    setPrefillSeq((sequence) => sequence + 1)
-  }, [])
 
   const {
     cursor,
@@ -209,7 +178,7 @@ function LedgerApp() {
 
   const monthTitle = formatMonthTitle(cursor.year, cursor.month)
   // Margin Notes has no month to step through.
-  const showMonthNav = view !== 'notes' && view !== 'vault'
+  const showMonthNav = view !== 'notes' && view !== 'vault' && view !== 'transaction'
 
   const caption =
     view === 'today'
@@ -269,30 +238,7 @@ function LedgerApp() {
             onSubmit={handleHoldingSubmit}
             onCancelEdit={() => setEditingHolding(null)}
           />
-        ) : (
-          <div className="flex flex-col gap-5">
-            {/* The month stepper now lives in the page header's top-right corner. */}
-            {view === 'scrapbook' ? null : (
-              <>
-                <ReceiptClip onParsed={handleReceiptParsed} />
-
-                <VoiceClip onParsed={handleReceiptParsed} />
-
-                <TransactionForm
-                  // Remounts the form when the entry under edit changes, and whenever a
-                  // new receipt is read, so it never needs an effect to pull props into
-                  // its own state.
-                  key={`${editing?._id ?? 'new'}-${prefillSeq}`}
-                  editing={editing}
-                  prefill={prefill}
-                  saving={saving}
-                  onSubmit={handleFormSubmit}
-                  onCancelEdit={() => setEditing(null)}
-                />
-              </>
-            )}
-          </div>
-        )
+        ) : null
       }
     >
       {error || vaultError ? (
@@ -316,6 +262,15 @@ function LedgerApp() {
       ) : null}
 
       <div key={view} className="page-turn">
+        {view === 'transaction' ? (
+          <TransactionWorkspace
+            editing={editing}
+            saving={saving}
+            onSubmit={handleFormSubmit}
+            onCancelEdit={() => setEditing(null)}
+          />
+        ) : null}
+
         {view === 'today' ? (
           <Dashboard
             cursor={cursor}
@@ -336,7 +291,7 @@ function LedgerApp() {
             editingId={editing?._id ?? null}
             onEdit={(entry) => {
               setEditing(entry)
-              setView('today')
+              setView('transaction')
             }}
             onCancelEdit={() => setEditing(null)}
             onDelete={(entry) => void remove(entry._id)}
