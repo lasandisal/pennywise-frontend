@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { CurrencyProvider, useCurrency } from './context/CurrencyContext'
@@ -17,6 +17,7 @@ import { VaultPage } from './components/VaultPage'
 import { Visualizer } from './components/Visualizer'
 import { StickyNote } from './components/ui'
 import { formatMonthTitle } from './utils/formatDate'
+import { getToken } from './api/client'
 import type {
   CreateInvestmentInput,
   CreateTransactionInput,
@@ -26,16 +27,20 @@ import type {
 
 /** The month stepper — flip back through earlier months like pages. */
 function MonthStepper({
-  title,
+  year,
+  month,
   onPrevious,
   onNext,
   onToday,
+  onMonthChange,
   disabled,
 }: {
-  title: string
+  year: number
+  month: number
   onPrevious: () => void
   onNext: () => void
   onToday: () => void
+  onMonthChange: (value: string) => void
   disabled: boolean
 }) {
   return (
@@ -50,9 +55,40 @@ function MonthStepper({
         ← back
       </button>
 
-      <p className="shrink-0 whitespace-nowrap font-display text-sm font-bold text-ink sm:text-lg">
-        {title}
-      </p>
+      <label className="relative shrink-0">
+        <span className="sr-only">Choose month</span>
+        <select
+          value={month}
+          onChange={(event) =>
+            onMonthChange(`${year}-${event.target.value.padStart(2, '0')}`)
+          }
+          disabled={disabled}
+          aria-label="Choose month"
+          className="month-picker font-display text-sm font-bold text-ink sm:text-lg"
+        >
+          {[
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December',
+          ].map((name, index) => (
+            <option key={name} value={index + 1}>{name}</option>
+          ))}
+        </select>
+      </label>
+
+      <label className="relative shrink-0">
+        <span className="sr-only">Choose year</span>
+        <select
+          value={year}
+          onChange={(event) => onMonthChange(`${event.target.value}-${String(month).padStart(2, '0')}`)}
+          disabled={disabled}
+          aria-label="Choose year"
+          className="month-picker font-display text-sm font-bold text-ink sm:text-lg"
+        >
+          {Array.from({ length: 31 }, (_, index) => new Date().getFullYear() - 25 + index).map((optionYear) => (
+            <option key={optionYear} value={optionYear}>{optionYear}</option>
+          ))}
+        </select>
+      </label>
 
       <button
         type="button"
@@ -105,6 +141,7 @@ function LedgerApp() {
     goToPreviousMonth,
     goToNextMonth,
     goToCurrentMonth,
+    goToMonth,
     create,
     update,
     remove,
@@ -125,6 +162,12 @@ function LedgerApp() {
   const stickers = useStickers(
     `${entries.map((entry) => entry.updatedAt).join(',')}|${holdings.map((holding) => holding.updatedAt).join(',')}`,
   )
+
+  useEffect(() => {
+    if (user && !getToken()) {
+      logout()
+    }
+  }, [user, logout])
 
   // One submit path for both modes: when an entry is open for correction we PATCH it,
   // otherwise we POST a new one. Either way the month is re-read from the server.
@@ -212,10 +255,17 @@ function LedgerApp() {
       headerAction={
         showMonthNav ? (
           <MonthStepper
-            title={monthTitle}
+            year={cursor.year}
+            month={cursor.month}
             onPrevious={goToPreviousMonth}
             onNext={goToNextMonth}
             onToday={goToCurrentMonth}
+            onMonthChange={(value) => {
+              const [year, month] = value.split('-').map(Number)
+              if (year && month >= 1 && month <= 12) {
+                goToMonth(year, month)
+              }
+            }}
             disabled={saving}
           />
         ) : null

@@ -252,6 +252,27 @@ export const api = {
       body: input,
     }),
 
+  verifyEmail: (input: { email: string; code: string }) =>
+    request<{ success: boolean; message: string }>('/auth/verify-email', {
+      method: 'POST',
+      auth: false,
+      body: input,
+    }),
+
+  forgotPassword: (email: string) =>
+    request<{ success: boolean; message: string }>('/auth/forgot-password', {
+      method: 'POST',
+      auth: false,
+      body: { email },
+    }),
+
+  resetPassword: (input: { email: string; code: string; password: string }) =>
+    request<{ success: boolean; message: string }>('/auth/reset-password', {
+      method: 'POST',
+      auth: false,
+      body: input,
+    }),
+
   me: () => request<DataEnvelope<ProfileUser>>('/auth/me'),
 
   /**

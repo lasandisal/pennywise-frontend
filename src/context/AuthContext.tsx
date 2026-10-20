@@ -100,8 +100,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const response = await api.login({ email, password })
 
-      setToken(response.data.token)
-      setUser(response.data.user)
+      if (response.data.token) {
+        setToken(response.data.token)
+        setUser(response.data.user)
+      }
 
       return true
     } catch (caught) {
@@ -122,8 +124,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const response = await api.register({ name, email, password })
 
-        setToken(response.data.token)
-        setUser(response.data.user)
+        if (response.data.token) {
+          setToken(response.data.token)
+          setUser(response.data.user)
+        }
 
         return true
       } catch (caught) {

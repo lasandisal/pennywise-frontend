@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 
 import { useAuth } from '../context/AuthContext'
+import { api, ApiError } from '../api/client'
 import { StickyNote, WaxSeal } from '../components/ui'
 import { LogoBanner } from '../components/brand/LogoBanner'
 
@@ -16,14 +17,50 @@ export function AuthCard({ mode, onSwitch }: AuthCardProps) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
+  const [challenge, setChallenge] = useState<'verify' | 'forgot' | 'reset' | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   const isRegister = mode === 'register'
+
+  async function sendForgotCode() {
+    try {
+      const response = await api.forgotPassword(email)
+      setNotice(response.message)
+      setChallenge('reset')
+    } catch (caught) {
+      setNotice(caught instanceof ApiError ? caught.message : 'Could not send the reset code.')
+    }
+  }
+
+  async function submitChallenge(event: FormEvent) {
+    event.preventDefault()
+    try {
+      if (challenge === 'forgot') {
+        await sendForgotCode()
+      } else if (challenge === 'verify') {
+        const response = await api.verifyEmail({ email, code })
+        setNotice(response.message)
+        setChallenge(null)
+      } else if (challenge === 'reset') {
+        const response = await api.resetPassword({ email, code, password })
+        setNotice(response.message)
+        setChallenge(null)
+      }
+    } catch (caught) {
+      setNotice(caught instanceof ApiError ? caught.message : 'The code could not be accepted.')
+    }
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
 
     if (isRegister) {
-      await register(name, email, password)
+      const created = await register(name, email, password)
+      if (created) {
+        setNotice('A verification code was sent to your email.')
+        setChallenge('verify')
+      }
     } else {
       await login(email, password)
     }
@@ -53,6 +90,20 @@ export function AuthCard({ mode, onSwitch }: AuthCardProps) {
             </p>
           </header>
 
+          {challenge ? (
+            <form onSubmit={submitChallenge} className="mt-7 flex flex-col gap-4">
+              <p className="font-hand text-lg text-rust-text">
+                {challenge === 'verify' ? 'check your email to verify your ledger' : 'reset your password securely'}
+              </p>
+              <input className="ink-input" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="your email" required />
+              {challenge !== 'forgot' ? <input className="ink-input" inputMode="numeric" pattern="\d{6}" maxLength={6} value={code} onChange={(event) => setCode(event.target.value)} placeholder="6-digit code" required /> : null}
+              {challenge === 'reset' ? (
+                <input className="ink-input" type="password" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="new password" required />
+              ) : null}
+              {notice ? <StickyNote label="a note from the ledger">{notice}</StickyNote> : null}
+              <WaxSeal onClick={() => void submitChallenge({ preventDefault: () => {} } as FormEvent)} disabled={signingIn} label={challenge === 'forgot' ? 'Send' : 'Confirm'} title={challenge === 'forgot' ? 'Send reset code' : 'Confirm code'} />
+            </form>
+          ) : (
           <form onSubmit={handleSubmit} className="mt-7 flex flex-col gap-4">
             {isRegister ? (
               <div>
@@ -134,6 +185,7 @@ export function AuthCard({ mode, onSwitch }: AuthCardProps) {
                 </StickyNote>
               </div>
             ) : null}
+            {notice ? <StickyNote label="a note from the ledger">{notice}</StickyNote> : null}
 
             <div className="mt-1 flex items-center justify-center gap-4">
               <WaxSeal
@@ -147,12 +199,13 @@ export function AuthCard({ mode, onSwitch }: AuthCardProps) {
 
             </div>
           </form>
+          )}
 
           <hr className="dotted-rule my-6" />
 
           <p className="text-center text-sm text-ink-soft">
             {isRegister ? 'already keeping a ledger?' : 'no ledger yet?'}{' '}
-            <button
+            {!isRegister && !challenge ? <button
               type="button"
               onClick={() => {
                 clearError()
@@ -161,8 +214,13 @@ export function AuthCard({ mode, onSwitch }: AuthCardProps) {
               className="font-hand text-lg text-rust-text underline decoration-dashed underline-offset-4"
             >
               {isRegister ? 'sign in instead' : 'start one'}
-            </button>
+            </button> : null}
           </p>
+          {!isRegister && !challenge ? (
+            <button type="button" onClick={() => { clearError(); setNotice(null); setChallenge('forgot') }} className="mt-3 block w-full text-center font-hand text-lg text-rust-text underline decoration-dashed underline-offset-4">
+              forgot password?
+            </button>
+          ) : null}
 
           <p className="mt-4 text-center font-hand text-base text-ink-soft/70">
             Pennywise: small entries, kept faithfully, add up to a story.

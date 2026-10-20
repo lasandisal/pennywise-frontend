@@ -47,7 +47,8 @@ export interface Pagination {
 
 export interface AuthResponse {
   user: AuthUser
-  token: string
+  token?: string
+  verificationRequired?: boolean
 }
 
 export interface CreateTransactionInput {

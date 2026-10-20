@@ -20,7 +20,10 @@ interface TransactionListProps {
   onEdit: (entry: Transaction) => void
   onCancelEdit: () => void
   onDelete: (entry: Transaction) => void
-  onSearch: (query: string, page: number, limit: number) => Promise<{
+  onSearch: (query: string, page: number, limit: number, filters?: {
+    type?: TransactionType
+    category?: string
+  }) => Promise<{
     items: Transaction[]
     pagination: Pagination
   }>
@@ -48,6 +51,7 @@ export function TransactionList({
   const [searchResults, setSearchResults] = useState<Transaction[]>([])
   const [searchPagination, setSearchPagination] = useState<Pagination | null>(null)
   const [searchLoading, setSearchLoading] = useState(false)
+  const [allTime, setAllTime] = useState(false)
   const pageSize = 10
   const searching = searchText.trim().length > 0
 
@@ -60,7 +64,10 @@ export function TransactionList({
 
     const timer = window.setTimeout(() => {
       setSearchLoading(true)
-      void onSearch(searchText.trim(), page, pageSize)
+      void onSearch(searchText.trim(), page, pageSize, {
+        type: typeFilter === 'all' ? undefined : typeFilter,
+        category: categoryFilter || undefined,
+      })
         .then((result) => {
           setSearchResults(result.items)
           setSearchPagination(result.pagination)
@@ -69,7 +76,21 @@ export function TransactionList({
     }, 250)
 
     return () => window.clearTimeout(timer)
-  }, [onSearch, page, searchText, searching])
+  }, [categoryFilter, onSearch, page, searchText, searching, typeFilter])
+
+  useEffect(() => {
+    if (!allTime) return
+    setSearchLoading(true)
+    void onSearch('', page, pageSize, {
+      type: typeFilter === 'all' ? undefined : typeFilter,
+      category: categoryFilter || undefined,
+    })
+      .then((result) => {
+        setSearchResults(result.items)
+        setSearchPagination(result.pagination)
+      })
+      .finally(() => setSearchLoading(false))
+  }, [allTime, categoryFilter, onSearch, page, typeFilter])
 
   const categories = useMemo(() => distinctCategories(entries), [entries])
 
@@ -89,6 +110,7 @@ export function TransactionList({
     (currentPage - 1) * pageSize,
     currentPage * pageSize,
   )
+  const showingAllTime = allTime || searching
 
   if (loading) {
     return (
@@ -118,6 +140,38 @@ export function TransactionList({
               placeholder="category, note, or currency"
               className="ink-input"
             />
+          </div>
+          <div className={`sm:col-span-2 flex flex-col gap-3 border-2 border-dashed p-3 sm:flex-row sm:items-center sm:justify-between ${
+            allTime
+              ? 'border-rust bg-rust/10'
+              : 'border-ink/25 bg-cream/40'
+          }`}>
+            <div className="min-w-0">
+              <p className={`font-display text-base font-bold ${
+                allTime ? 'text-rust-text' : 'text-ink'
+              }`}>
+                Date range
+              </p>
+              <p className="mt-0.5 text-sm text-ink-soft">
+                {allTime
+                  ? 'All time — every saved entry is included'
+                  : 'Selected month only'}
+              </p>
+              <p className="mt-1 text-xs text-ink-soft/80">
+                This controls the records shown below.
+              </p>
+            </div>
+            <InkButton
+              onClick={() => {
+                setAllTime((value) => !value)
+                setPage(1)
+              }}
+              className={`w-full px-4 py-2 text-sm sm:w-auto ${
+                allTime ? 'border-rust bg-rust/15 text-rust-text' : ''
+              }`}
+            >
+              {allTime ? '← Use selected month' : 'Show all time →'}
+            </InkButton>
           </div>
           <div>
             <label
@@ -170,7 +224,7 @@ export function TransactionList({
         </div>
 
         <p className="mt-3 text-xs text-ink-soft/80">
-          {searching
+          {showingAllTime
             ? `found ${searchResults.length} of ${searchPagination?.total ?? 0} entries across all years`
             : `showing ${pageEntries.length} of ${visible.length} ${visible.length === 1 ? 'entry' : 'entries'}`}
         </p>
@@ -181,11 +235,11 @@ export function TransactionList({
         <p className="py-10 text-center font-hand text-xl text-ink-soft/70">
           searching every page…
         </p>
-      ) : (searching ? searchResults.length === 0 : visible.length === 0) ? (
+      ) : (showingAllTime ? searchResults.length === 0 : visible.length === 0) ? (
         <PaperCard tilt={0.4} className="p-2">
           <EmptyState
             message={
-              searching
+              showingAllTime
                 ? 'No entries match that search.'
                 : entries.length === 0
                 ? EMPTY_STATE
@@ -200,7 +254,7 @@ export function TransactionList({
         </PaperCard>
       ) : (
         <ul className="flex flex-col gap-2.5">
-          {(searching ? searchResults : pageEntries).map((entry) => {
+          {(showingAllTime ? searchResults : pageEntries).map((entry) => {
             const isEditing = editingId === entry._id
             const isIncome = entry.type === 'income'
 
@@ -329,10 +383,10 @@ export function TransactionList({
         </ul>
       )}
 
-      {(searching ? (searchPagination?.totalPages ?? 1) : pageCount) > 1 ? (
+      {(showingAllTime ? (searchPagination?.totalPages ?? 1) : pageCount) > 1 ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-ink/20 pt-4">
           <p className="text-xs text-ink-soft">
-            page {page} of {searching ? searchPagination?.totalPages : pageCount}
+            page {page} of {showingAllTime ? searchPagination?.totalPages : pageCount}
           </p>
           <div className="flex gap-2">
             <InkButton
@@ -343,8 +397,8 @@ export function TransactionList({
               ← newer
             </InkButton>
             <InkButton
-              onClick={() => setPage((current) => Math.min(searching ? searchPagination?.totalPages ?? 1 : pageCount, current + 1))}
-              disabled={saving || page === (searching ? searchPagination?.totalPages : pageCount)}
+              onClick={() => setPage((current) => Math.min(showingAllTime ? searchPagination?.totalPages ?? 1 : pageCount, current + 1))}
+              disabled={saving || page === (showingAllTime ? searchPagination?.totalPages : pageCount)}
               className="px-3 py-1.5 text-xs"
             >
               older →

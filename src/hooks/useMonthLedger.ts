@@ -95,6 +95,12 @@ export function useMonthLedger() {
 
   const goToCurrentMonth = useCallback(() => setCursor(currentMonth()), [])
 
+  const goToMonth = useCallback((year: number, month: number) => {
+    if (Number.isInteger(year) && Number.isInteger(month) && month >= 1 && month <= 12) {
+      setCursor({ year, month })
+    }
+  }, [])
+
   /** Writes share one path: do the request, then re-read the month from the server. */
   const runWrite = useCallback(
     async (work: () => Promise<unknown>) => {
@@ -134,8 +140,13 @@ export function useMonthLedger() {
   )
 
   const search = useCallback(
-    async (query: string, page: number, limit: number) =>
-      api.listTransactions({ q: query, page, limit }),
+    async (
+      query: string,
+      page: number,
+      limit: number,
+      filters: { type?: 'income' | 'expense'; category?: string } = {},
+    ) =>
+      api.listTransactions({ q: query, page, limit, ...filters }),
     [],
   )
 
@@ -152,6 +163,7 @@ export function useMonthLedger() {
     goToPreviousMonth,
     goToNextMonth,
     goToCurrentMonth,
+    goToMonth,
     refresh,
     create,
     update,
