@@ -123,10 +123,30 @@ const HEADINGS: Record<ViewName, string> = {
 }
 
 function LedgerApp() {
-  const { user, initialising, logout } = useAuth()
+  const { user, initialising } = useAuth()
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
+
+  if (initialising) {
+    return (
+      <div className="paper vignette flex min-h-screen items-center justify-center">
+        <p className="relative z-10 font-hand text-2xl text-ink-soft/70">
+          opening the ledger…
+        </p>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return <AuthCard mode={authMode} onSwitch={() => setAuthMode(authMode === 'login' ? 'register' : 'login')} />
+  }
+
+  return <AuthenticatedLedgerApp />
+}
+
+function AuthenticatedLedgerApp() {
+  const { user, logout } = useAuth()
   const { display } = useCurrency()
   const [view, setView] = useState<ViewName>('today')
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
   const [editing, setEditing] = useState<Transaction | null>(null)
   const [editingHolding, setEditingHolding] = useState<Investment | null>(null)
 
@@ -210,22 +230,6 @@ function LedgerApp() {
     },
     [editingHolding, createHolding, updateHolding],
   )
-
-  /* ── not signed in ───────────────────────────────────────── */
-
-  if (initialising) {
-    return (
-      <div className="paper vignette flex min-h-screen items-center justify-center">
-        <p className="relative z-10 font-hand text-2xl text-ink-soft/70">
-          opening the ledger…
-        </p>
-      </div>
-    )
-  }
-
-  if (!user) {
-    return <AuthCard mode={authMode} onSwitch={() => setAuthMode(authMode === 'login' ? 'register' : 'login')} />
-  }
 
   /* ── signed in ──────────────────────────────────────────── */
 

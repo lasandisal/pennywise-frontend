@@ -39,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // page shows the login screen instead of stranding the user on a broken page.
   onSessionExpired(() => {
     setUser(null)
-    setError(null)
+    setError('Your session has expired. Please sign in again.')
   })
 
   // Re-establish the session from a stored token so a refresh keeps you on the page.
