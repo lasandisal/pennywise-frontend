@@ -28,6 +28,7 @@
 <p align="center">
   <a href="#-the-scrapbook-theme">🎨 The scrapbook theme</a> ·
   <a href="#-features">✨ Features</a> ·
+  <a href="#-what-i-learned">🎓 What I learned</a> ·
   <a href="#-getting-started">🚀 Getting started</a> ·
   <a href="#-screens">🗂️ Screens</a> ·
   <a href="#-voice-to-ledger">🎙️ Voice-to-ledger</a> ·
@@ -126,6 +127,35 @@ Every screen is a page; every entry is a clipping.
 | **💰 The Vault** | Investment holdings (savings, fund, stock, other), cost vs current value, add/correct/tear out |
 | **🎙️ Voice-to-ledger** | Wax-seal mic: dictate → review transcript → turn into entry → pin to the ledger. Type instead if the mic isn't available |
 | **🏷️ Scrapbook stamps** | Computed stamps on Today's Page: first pin, ten entries, 7-day / 30-day streaks, first holding, savings pot — earned stamps are bold, locked ones are faint outlines |
+
+## 🎓 What I learned
+
+Building the frontend helped me connect modern React concepts with practical product
+requirements:
+
+- **React with TypeScript** — I learned how to model application data with interfaces,
+  compose reusable components, and keep props, API responses, and form data type-safe.
+- **State and custom hooks** — I learned to move repeated data-fetching and write
+  behaviour into hooks such as `useMonthLedger`, `useVault`, and `useStickers`, rather
+  than duplicating logic in every screen.
+- **Reliable API integration** — I learned how to build a small `fetch` client that
+  handles JSON responses, meaningful API errors, bearer tokens, HttpOnly refresh
+  cookies, silent token refresh, and session-expiry recovery.
+- **Asynchronous UI consistency** — I learned to refresh server data after writes and
+  protect against an older, slower request overwriting a newer month selection.
+- **Browser capabilities** — I learned how browser speech recognition can turn a
+  spoken sentence into a reviewable draft, while keeping the final save under the
+  user's control.
+- **Safe money and currency presentation** — I learned why financial values should be
+  sent as integer minor units, and how to convert currencies only for display without
+  changing stored transactions.
+- **Tailwind CSS and design systems** — I learned how reusable utility classes, theme
+  tokens, responsive layouts, accessibility contrast, labels, and reduced-motion
+  support can express a visual concept without sacrificing usability.
+- **Data visualization** — I learned how to transform ledger data into meaningful
+  monthly summaries and charts with Recharts, including empty and loading states.
+- **Build and code quality tooling** — I learned how Vite, TypeScript, and ESLint work
+  together to provide fast development feedback and catch problems before runtime.
 
 ---
 
