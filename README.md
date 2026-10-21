@@ -16,14 +16,21 @@
 <p align="center">
   <img src="https://img.shields.io/badge/theme-tea--stained%20paper-F4ECD8?style=flat-square&labelColor=3B2F2F" alt="Theme: tea-stained paper" />
   <img src="https://img.shields.io/badge/type-PLAYFAIR%20DISPLAY%20%2B%20SPECIAL%20ELITE%20%2B%20CAVEAT-5B7C8D?style=flat-square" alt="Typography" />
-  <img src="https://img.shields.io/badge/status-page%201%20of%2017-7C8B6A?style=flat-square" alt="Progress: Page 1 of 17" />
+  <img src="https://img.shields.io/badge/voice-browser%20speech--recognition-7C8B6A?style=flat-square" alt="Browser speech recognition" />
+</p>
+
+<p align="center">
+  <a href="https://docs.google.com/videos/d/1Vna6yeOrJYkXf_RyhPPGlaaT9_OcxYTr2AeTBzW61S0/play?usp=sharing">
+    <img src="https://img.shields.io/badge/watch%20demo-Google%20Drive-4285F4?style=for-the-badge&logo=googledrive&logoColor=white" alt="Demo video" />
+  </a>
 </p>
 
 <p align="center">
   <a href="#-the-scrapbook-theme">🎨 The scrapbook theme</a> ·
+  <a href="#-features">✨ Features</a> ·
   <a href="#-getting-started">🚀 Getting started</a> ·
-  <a href="#-whats-on-the-page">📖 What's on the page</a> ·
-  <a href="#-screens">🗂️ Planned screens</a> ·
+  <a href="#-screens">🗂️ Screens</a> ·
+  <a href="#-voice-to-ledger">🎙️ Voice-to-ledger</a> ·
   <a href="#-roadmap">🧭 Roadmap</a>
 </p>
 
@@ -73,9 +80,6 @@ Every screen is a page; every entry is a clipping.
 
 ### 🧵 Component language
 
-<table>
-<tr><td width="50%" valign="top">
-
 **📄 Paper & texture**
 - Subtle paper-grain background, faint tea-stain blotches, darkened edges
 - Double borders: a solid thin line plus a dashed "stitched" line inside it
@@ -83,19 +87,13 @@ Every screen is a page; every entry is a clipping.
 - Soft offset shadows (2px right, 3px down, ~12% black) — paper lying on paper
 - Dashed borders and dotted dividers instead of straight rules
 
-</td><td width="50%" valign="top">
-
 **📎 Objects**
 - **Entry cards** — cream paper, ±1° random rotation, washi tape on one corner
 - **Washi tape** — semi-transparent mustard / dusty blue / sage / rust, zig-zag ends, rotated 20–30°
 - **Category badges** — rubber-stamp style, uppercase, worn-ink border, slightly rotated
-- **Charts** — Recharts pie & bar inside a **polaroid frame** (thicker bottom border), a tape strip on top and a handwritten Caveat caption underneath
 - **Buttons** — ticket-stub or wax-seal shapes; the primary action reads **"Pin it"** or **"Add to the ledger"**
 - **Inputs** — underlined like writing lines on notebook paper, typewriter font
 - **Notes** — pale mustard sticky note with a dashed rust border
-
-</td></tr>
-</table>
 
 ### 💬 Microcopy — the journal voice
 
@@ -106,6 +104,7 @@ Every screen is a page; every entry is a clipping.
 | Add transaction | **Pin a new entry** |
 | Charts / reports | **Scrapbook of the Month** |
 | Settings | **Margin Notes** |
+| Investments | **The Vault** |
 | Empty state | *"Nothing pinned yet. Your first page is waiting."* |
 | Delete confirmation | *"Tear this entry out?"* |
 
@@ -115,6 +114,18 @@ Every screen is a page; every entry is a clipping.
 - New entries **drop** onto the page with a small settle and bounce
 - Hover on cards: lift slightly and **straighten the rotation**
 - Subtle throughout, and `prefers-reduced-motion` is respected
+
+---
+
+## ✨ Features
+
+| Screen | What it holds |
+| :--- | :--- |
+| **📖 Today's Page** | Balance at a glance, money in/out, vault total, recent entries, scrapbook stamps |
+| **🧾 The Ledger** | Full list of entries with filters, edit and delete |
+| **💰 The Vault** | Investment holdings (savings, fund, stock, other), cost vs current value, add/correct/tear out |
+| **🎙️ Voice-to-ledger** | Wax-seal mic: dictate → review transcript → turn into entry → pin to the ledger. Type instead if the mic isn't available |
+| **🏷️ Scrapbook stamps** | Computed stamps on Today's Page: first pin, ten entries, 7-day / 30-day streaks, first holding, savings pot — earned stamps are bold, locked ones are faint outlines |
 
 ---
 
@@ -130,30 +141,10 @@ the API that feeds it lives in the [backend](https://github.com/lasandisal/penny
    │  Tailwind 4 · TypeScript │   ◀────────────────────────   │  Zod 4 · TypeScript 7    │
    └──────────────────────────┘                               └────────────┬─────────────┘
                                                                            │ documents
-                                                        ┌──────────────────▼──────────────────┐
-                                                        │  MongoDB — transactions in integers │
-                                                        └─────────────────────────────────────┘
+                                                         ┌──────────────────▼──────────────────┐
+                                                         │  MongoDB — transactions & investments │
+                                                         └─────────────────────────────────────┘
 ```
-
----
-
-## 📋 Progress — the seven pages
-
-Honest status against the project checklist. Nothing is over-claimed here.
-
-| # | Page | Status | Notes |
-| :-: | :--- | :--: | :--- |
-| 1 | Project setup | ✅ | Vite + TS + Tailwind 4 + ESLint, git remote live |
-| 2 | Transaction management | ✅ | *(backend)* full CRUD API is ready to consume |
-| 3 | Authentication | ⏳ | JWT + bcrypt — **not yet wired** |
-| 4 | React → API wiring | ⏳ | Reusable API client is the next real step |
-| 5 | Financial calculations | ⏳ | Aggregation endpoints pending on the API |
-| 6 | Charts & currency | ⏳ | Recharts + `CurrencyContext` pending |
-| 7 | Test & deploy | ⏳ | No tests yet |
-
-> **⚠️ Heads up:** the app currently renders a **placeholder landing screen**
-> (dark slate + emerald, the Vite starter look). The scrapbook theme above is the target,
-> not the current state.
 
 ---
 
@@ -161,7 +152,7 @@ Honest status against the project checklist. Nothing is over-claimed here.
 
 **Prerequisites** — Node.js 18+ and npm. You'll also want the
 [backend](https://github.com/lasandisal/pennywise-backend) running on port `5000`
-for anything beyond the placeholder screen.
+for anything beyond the static shell.
 
 ```bash
 # 1 · install
@@ -191,7 +182,7 @@ VITE_API_URL=http://localhost:5000/api
 | `VITE_API_URL` | — | `http://localhost:5000/api` | Base URL of the Pennywise API |
 
 > Vite only exposes variables prefixed with `VITE_` to the browser bundle — and
-> **an exchange-rate API key must never live here.** That belongs on the server.
+> **an API key must never live here.** That belongs on the server.
 
 ### 📜 Scripts
 
@@ -208,49 +199,22 @@ all on.
 
 ---
 
-## 🧱 Project structure
+## 🎙️ Voice-to-ledger
 
-```
-pennywise-frontend/
-├── public/
-│   ├── favicon.svg
-│   └── icons.svg
-├── src/
-│   ├── App.tsx                  # current placeholder screen
-│   ├── App.css
-│   ├── index.css                # Tailwind entry + base typography
-│   ├── main.tsx                 # React root, StrictMode
-│   └── assets/
-│       ├── hero.png
-│       ├── react.svg
-│       └── vite.svg
-├── .gitignore
-├── eslint.config.js
-├── index.html
-├── package.json
-├── vite.config.ts               # React + Tailwind plugins
-└── tsconfig.*.json
-```
+The voice flow lives in `src/components/VoiceClip.tsx`:
 
-### 🗂️ Planned structure
+1. **Click the wax-seal mic** ("Speak") — it pulses while recording ("recording…")
+2. **Click again to stop** (or Pause / Resume) — the transcript appears in an editable box
+3. **Review or edit** the transcript — fix any misheard words
+4. **Click "Turn into entry"** — the transcript is sent to `POST /api/voice/parse` on the backend, which returns a `ReceiptDraft` that pre-fills the pin form
+5. **Click "Pin it to the ledger"** — the entry is saved for real
 
-Where this repo grows from here — straight out of the project documentation:
+If the browser doesn't support speech recognition (Firefox) or the mic is blocked, just
+type the sentence in the "Or type it instead" box and press "Turn into entry" — both
+paths hit the same backend endpoint.
 
-```
-src/
-├── components/
-│   ├── Dashboard/          # Today's Page: balance, income, expense cards
-│   ├── TransactionForm/    # amount, category dropdown, income/expense toggle
-│   ├── TransactionList/    # The Ledger, with edit and delete
-│   ├── Visualizer/         # pie and bar charts in polaroid frames
-│   ├── CurrencySwitcher/   # preferred currency selector
-│   └── ui/                 # PaperCard, WashiTape, Stamp, InkButton
-├── context/                # AuthContext, CurrencyContext, TransactionContext
-├── hooks/                  # useTransactions, useStats, useRates
-├── pages/                  # Login, Register, Today, Ledger, Scrapbook, Settings
-├── utils/                  # money.ts (toMinor, toDisplay), formatDate.ts
-└── styles/                 # theme.css — tokens, paper texture, fonts
-```
+Nothing is saved until you click **Pin**. A misheard "fifteen hundred" is never pinned
+unseen.
 
 ---
 
@@ -270,38 +234,61 @@ const toDisplay = (minor: number) => (minor / 100).toFixed(2);
 // ten entries of 0.10 sum to exactly 1.00 — not 0.9999999999999999
 ```
 
-**The API is already strict about this:** `amountMinor` must be a positive
-`Number.isSafeInteger`, and every transaction carries its own ISO 4217 `currency`.
+The API is strict about this: `amountMinor` must be a positive `Number.isSafeInteger`,
+and every transaction carries its own ISO 4217 `currency`.
 
 ---
 
 ## 🔄 Currency conversion
 
-The user picks a preferred currency. Pennywise fetches a live rate and re-displays every
-figure and chart in that currency.
-
-> **📌 Remember:** stored data is **never** changed. Conversion happens only at display
-> time, driven by `CurrencyContext`, which every money display reads from. Round to the
-> currency's decimal places at the final step — never during intermediate maths.
+The user picks a preferred currency (USD, EUR, GBP, LKR, INR, AUD, CAD, SGD). Every
+figure is converted at display time through `CurrencyContext` — stored data is never
+changed. Fixed fallback rates are used until a live rates endpoint lands on the backend.
 
 ---
 
-## 🗂️ Planned screens
+## 🧱 Project structure
 
-| Screen | What it holds |
-| :--- | :--- |
-| **Login / Register** | Account access, in the journal voice |
-| **Today's Page** | Available balance, total income, total expenses + recent entries |
-| **The Ledger** | Full list with filters, edit and delete |
-| **Pin a new entry** | Amount, category dropdown, income/expense toggle, date picker, optional note |
-| **Scrapbook of the Month** | Pie chart (share by category) and bar chart (income vs expenses), with month navigation |
-| **Margin Notes** | Currency selector and profile |
-
-**State flow**
-
-1. The user submits the form → `POST /api/transactions`
-2. On success, the transaction context refreshes the list **and** the stats
-3. Charts and dashboard re-render from the new state — **no page reload**
+```
+pennywise-frontend/
+├── public/
+│   ├── favicon.svg
+│   └── icons.svg
+├── src/
+│   ├── App.tsx                  # app shell: views, prefill handling, nav
+│   ├── main.tsx                 # React root, providers
+│   ├── index.css                # Tailwind entry + tea-stained-paper theme
+│   ├── types.ts                 # shared TS interfaces (Transaction, Investment, Sticker, ReceiptDraft…)
+│   ├── api/
+│   │   └── client.ts            # fetch wrapper with refresh-token retry + session expiry
+│   ├── context/
+│   │   ├── AuthContext.tsx      # login, register, logout, session restore
+│   │   └── CurrencyContext.tsx  # preferred currency + conversion
+│   ├── components/
+│   │   ├── Dashboard.tsx        # Today's Page: balance, vault, stamps, recent entries
+│   │   ├── TransactionForm.tsx  # pin a new entry (prefilled from voice/receipt)
+│   │   ├── TransactionList.tsx  # The Ledger: list, edit, delete
+│   │   ├── VoiceClip.tsx        # wax-seal mic: record → transcript → parse → draft
+│   │   ├── ReceiptClip.tsx      # photo → OCR draft
+│   │   ├── InvestmentForm.tsx   # press a holding into the vault
+│   │   ├── VaultPage.tsx        # paper cards per holding, cost vs current value
+│   │   ├── Visualizer.tsx       # Scrapbook of the Month charts
+│   │   ├── layout/
+│   │   │   └── PageShell.tsx    # double-border pages, side menu, journal tabs
+│   │   └── ui/                  # PaperCard, WashiTape, Stamp, InkButton, WaxSeal, StickyNote
+│   ├── hooks/
+│   │   ├── useMonthLedger.ts    # entries + writes for a month
+│   │   ├── useVault.ts          # holdings + writes
+│   │   └── useStickers.ts       # computed stamp state
+│   └── assets/
+│       ├── hero.png
+│   ├── .env.local               # VITE_API_URL (local, not committed)
+│   ├── eslint.config.js
+│   ├── index.html
+│   ├── package.json
+│   ├── vite.config.ts           # React + Tailwind plugins
+│   └── tsconfig.*.json
+```
 
 ---
 
@@ -309,10 +296,10 @@ figure and chart in that currency.
 
 | Version | Planned additions |
 | :--- | :--- |
-| **1.0** | ⏳ Reusable API client &middot; Auth screens &middot; The Ledger (list, filters, edit, delete) &middot; Today's Page dashboard &middot; Scrapbook charts &middot; Currency switcher |
+| **1.0** | ✅ Today's Page · ✅ The Ledger · ✅ The Vault · ✅ Voice-to-ledger · ✅ Scrapbook stamps · ✅ Auth · ✅ Currency conversion |
 | **1.1** | Category budgets with progress "ink bars", CSV export of the ledger |
 | **1.2** | Recurring transactions, custom categories |
-| **2.0** | Savings goals ("jars"), PDF month-end summary as a journal spread, receipt photos as scrapbook clippings, candle-lit dark mode |
+| **2.0** | Savings goals ("jars"), PDF month-end summary styled as a journal spread, receipt photos as scrapbook clippings, candle-lit dark mode |
 
 **Accessibility gate for every screen**
 - Body text meets WCAG AA on parchment
@@ -325,19 +312,18 @@ figure and chart in that currency.
 
 ## 🧪 Testing
 
-Planned coverage, mirroring the backend:
-
 | Level | What to check | Tool |
 | :--- | :--- | :--- |
-| Unit | `toMinor` / `toDisplay`, conversion maths, chart data mapper | Vitest |
-| Component | Form validation, toggle behaviour, charts re-render on update | React Testing Library |
-| Manual | Add, edit, delete an entry; switch currency; flip months | Browser |
+| Unit | `toMinor` / `toDisplay`, conversion maths | Vitest (planned) |
+| Component | Form validation, voice flow, toggle behaviour | React Testing Library (planned) |
+| Manual | Add/edit/delete entry; voice dictate → pin; switch currency; flip months | Browser |
 
 Key cases worth guarding:
 - Adding `10.50` stores `1050` and displays `10.50`
 - Ten entries of `0.10` sum to exactly `1.00`
 - Switching currency changes **displayed** values but not stored database values
 - A month with no entries shows the friendly empty state, not a broken chart
+- Voice draft pre-fills the form but is **not** saved until "Pin" is clicked
 
 ---
 
@@ -356,10 +342,9 @@ Key cases worth guarding:
 | Term | Meaning |
 | :--- | :--- |
 | **Washi tape** | Decorative Japanese paper tape — the UI motif for pinning cards down. |
-| **Polaroid frame** | A white card with a thicker bottom border that a chart sits inside. |
+| **ReceiptDraft** | The shared JSON shape used by both voice and receipt parsing before an entry is pinned. |
 | **Minor units** | The smallest denomination of a currency — cents, pence, rupees. Integers, so arithmetic is exact. |
 | **Float drift** | Tiny inaccuracies from storing decimals in binary floating-point. |
-| **Reversible stack** | Scrolling back to the previous page, where the transform is restored. |
 
 ---
 
